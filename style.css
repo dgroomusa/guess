@@ -132,3 +132,9 @@ b,strong{font-weight:700}
 .cluebox li span{font-size:.45em;color:var(--red);min-width:1.6rem;letter-spacing:.06em}
 .stage.clues.small .cluebox li{font-size:1.25rem;color:var(--ink)}
 .lobby .cats{grid-template-columns:repeat(4,1fr)}
+
+:root[data-theme="dark"]{--paper:#0E0E0D; --ink:#F2F1ED; --grey:#7D7C77; --line:#2B2B29; --white:#1A1A19; --red:#FF2A2A}
+:root[data-theme="dark"] .stage canvas{border-color:#2B2B29}
+body{transition:background .25s,color .25s}
+.theme{cursor:pointer;display:inline-flex;align-items:center;gap:.5em;font:inherit;font-size:.8em;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.theme i{width:.9em;height:.9em;border:.14em solid var(--ink);border-radius:50%;background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}

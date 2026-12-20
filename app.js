@@ -15,11 +15,16 @@ const STAGES = [4, 6, 8, 11, 15, 21, 30, 44, 70, 0]; // cells across; 0 = full r
 const SECS = 20, REVEAL_MS = 7000;
 
 function setMode(cls) { document.body.className = cls; }
+const darkPref = () => LS.get("guess.theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+function applyTheme(t) { document.documentElement.dataset.theme = t; document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "dark" ? "#0E0E0D" : "#F2F1ED"); }
+applyTheme(darkPref());
+const themeBtn = () => `<button class="theme" data-act="theme" type="button"><i></i>${document.documentElement.dataset.theme === "dark" ? "Light" : "Dark"}</button>`;
 function show(html) { root.innerHTML = html; }
 
 /* ================= LANDING ================= */
 const joinParam = (new URLSearchParams(location.search).get("join") || "").toUpperCase();
 const actions = {};
+actions.theme = (d, el) => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; LS.set("guess.theme", t); applyTheme(t); document.querySelectorAll(".theme").forEach(b => b.innerHTML = `<i></i>${t === "dark" ? "Light" : "Dark"}`); };
 root.addEventListener("click", e => {
   const t = e.target.closest("[data-act]");
   if (t && actions[t.dataset.act]) actions[t.dataset.act](t.dataset, t, e);
@@ -29,7 +34,7 @@ root.addEventListener("submit", e => { e.preventDefault(); const f = e.target.cl
 function landing() {
   setMode("land");
   show(`<main>
-    <div class="top"><span class="mark">Guess<i>.</i></span><span>A family game</span></div>
+    <div class="top"><span class="mark">Guess<i>.</i></span><span>A family game</span>${themeBtn()}</div>
     <h1 class="big">Name<br>it<i>.</i></h1>
     <p class="lede">Logos, flags and emoji appear as a blur and sharpen by the second. Guess early, score more. One screen, everyone's phone.</p>
     <div class="cols">
@@ -219,6 +224,7 @@ actions.hstart = () => H.phase === "lobby" && beginGame();
 actions.hnext = () => { if (H.phase === "reveal") { clearTimeout(H.nextT); nextQuestion(); } };
 actions.hagain = () => toLobby();
 document.addEventListener("keydown", e => {
+  if ((e.key === "d" || e.key === "D") && e.target.tagName !== "INPUT") return actions.theme();
   if (!H.peer || e.key !== "Enter") return;
   if (H.phase === "lobby") beginGame(); else if (H.phase === "reveal") actions.hnext(); else if (H.phase === "final") toLobby();
 });
@@ -228,7 +234,7 @@ function renderLobby() {
   const qr = qrcode(0, "M"); qr.addData(joinUrl()); qr.make();
   const ps = online(), c = cat(), s = H.settings, v = vip();
   show(`<main class="lobby">
-    <div class="top"><span class="mark">Guess<i>.</i></span><span>Room ${H.code}</span><span>${ps.length} player${ps.length === 1 ? "" : "s"}</span></div>
+    <div class="top"><span class="mark">Guess<i>.</i></span><span>Room ${H.code}</span><span>${ps.length} player${ps.length === 1 ? "" : "s"}</span>${themeBtn()}</div>
     <div class="body">
       <div class="left">
         <div><h1 class="big">Join<br>in<i>.</i></h1>
@@ -323,7 +329,7 @@ root.addEventListener("change", e => {
   broadcastLobby(); renderLobby();
 });
 /* ---- TV views ---- */
-function topbar() { return `<div class="top"><span class="mark">Guess<i>.</i></span><span>Room ${H.code}</span><span>${esc(H.cat.name)}</span></div>`; }
+function topbar() { return `<div class="top"><span class="mark">Guess<i>.</i></span><span>Room ${H.code}</span><span>${esc(H.cat.name)}</span>${themeBtn()}</div>`; }
 function renderQuestion() {
   const q = H.q, typed = H.settings.mode === "type";
   show(`<main class="tvq">${topbar()}<div class="body">
@@ -412,7 +418,7 @@ function connect() {
   c.on("error", () => {});
 }
 const psend = m => { try { P.conn && P.conn.open && P.conn.send(m); } catch {} };
-const phoneTop = (right = "") => `<div class="top"><span class="mark">Guess<i>.</i></span><span>${esc(P.name)}</span><span>${right || P.code}</span></div>`;
+const phoneTop = (right = "") => `<div class="top"><span class="mark">Guess<i>.</i></span><span>${esc(P.name)}</span><span>${right || P.code}</span>${themeBtn()}</div>`;
 
 function onHost(m) {
   P.gotFirst = true; clearInterval(P.tick);

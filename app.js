@@ -32,6 +32,7 @@ function show(html) { root.innerHTML = html; }
 
 /* ================= LANDING ================= */
 const joinParam = (new URLSearchParams(location.search).get("join") || "").toUpperCase();
+let phoneSeen = !!joinParam; // this device is a phone (opened from the QR code): no music here
 const urlJoin = () => (new URLSearchParams(location.search).get("join") || "").toUpperCase();
 const actions = {};
 actions.fs = () => toggleFS();
@@ -45,7 +46,7 @@ root.addEventListener("submit", e => { e.preventDefault(); const f = e.target.cl
 function landing() {
   setMode("land");
   show(`<main>
-    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>A family game</span><span class="tools">${fsBtn()}${themeBtn()}</span></div>
+    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>A family game</span><span class="tools">${soundBtn()}${fsBtn()}${themeBtn()}</span></div>
     <div class="copy">
       <div class="intro"><h1 class="big">Name<br>it<i>.</i></h1>
       <p class="lede">Logos, landmarks, animals and riddles, revealed a little at a time. Guess early, score more. One screen, everyone's phone.</p></div>
@@ -60,6 +61,7 @@ function landing() {
     <figure class="art"><canvas id="art"></canvas><figcaption><span class="tag">Fig. 01 · Golden angle</span><span class="tag" id="artcap">θ 137.508°</span></figcaption></figure>
   </main>`);
   startArt($("#art"));
+  if (!phoneSeen) { Sound.play(); Sound.duck(false); } // music from the first screen; it waits for the first tap if the browser blocks autoplay
   if (urlJoin()) setTimeout(() => $("#jn")?.focus(), 50);
 }
 
@@ -257,7 +259,7 @@ const soundBtn = () => `<button class="theme snd ${Sound.on ? "" : "off"}" data-
 actions.sound = () => {
   Sound.toggle();
   document.querySelectorAll(".snd").forEach(b => { b.lastChild.textContent = soundLabel(); b.classList.toggle("off", !Sound.on); });
-  if (Sound.on && (H.phase === "question" || H.phase === "reveal") && H.peer) { Sound.play(); Sound.duck(H.phase === "reveal"); }
+  if (Sound.on && !phoneSeen && H.phase !== "final") { Sound.play(); Sound.duck(!!H.peer && H.phase === "reveal"); }
 };
 
 /* ================= HOST (TV) ================= */
@@ -345,7 +347,7 @@ actions.hnext = () => { if (H.phase === "reveal") { clearTimeout(H.nextT); nextQ
 actions.hagain = () => toLobby();
 document.addEventListener("keydown", e => {
   if ((e.key === "d" || e.key === "D") && e.target.tagName !== "INPUT") return actions.theme();
-  if ((e.key === "m" || e.key === "M") && e.target.tagName !== "INPUT" && H.peer) return actions.sound();
+  if ((e.key === "m" || e.key === "M") && e.target.tagName !== "INPUT" && !phoneSeen) return actions.sound();
   if ((e.key === "f" || e.key === "F") && e.target.tagName !== "INPUT" && fsOK() && !document.body.classList.contains("phone")) return toggleFS();
   if (e.key !== "Enter" || e.target.tagName === "INPUT" || e.target.tagName === "BUTTON") return;
   if (document.body.classList.contains("land")) return startHost();
@@ -354,7 +356,7 @@ document.addEventListener("keydown", e => {
 });
 
 function renderLobby() {
-  cancelAnimationFrame(H.raf);
+  cancelAnimationFrame(H.raf); Sound.play(); Sound.duck(false);
   const qr = qrcode(0, "M"); qr.addData(joinUrl()); qr.make();
   const ps = online(), c = cat(), s = H.settings, v = vip();
   show(`<main class="lobby">
@@ -407,7 +409,7 @@ async function beginGame() {
   H.qi = -1; nextQuestion();
 }
 function toLobby() {
-  clearTimeout(H.endT); clearTimeout(H.nextT); Sound.stop();
+  clearTimeout(H.endT); clearTimeout(H.nextT);
   H.phase = "lobby"; H.players.forEach(p => { p.score = 0; });
   broadcastLobby(); renderLobby();
 }
@@ -527,7 +529,7 @@ LS.set("guess.pid", P.pid);
 const banner = txt => { let b = document.getElementById("bn"); if (!txt) return b && b.remove(); if (!b) { b = document.createElement("div"); b.id = "bn"; b.className = "banner"; document.body.appendChild(b); } b.textContent = txt; };
 
 function startPlayer(code, name) {
-  setMode("phone"); P.code = code; P.name = name; P.gotFirst = false; P.closed = false;
+  setMode("phone"); phoneSeen = true; Sound.stop(); P.code = code; P.name = name; P.gotFirst = false; P.closed = false;
   show(`<main><div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>${code}</span></div><div class="grow"><h2>Joining<span class="red">.</span></h2></div></main>`);
   if (typeof Peer === "undefined") return show(`<main><p class="err">Couldn't load the connection library. Check your signal and reload.</p></main>`);
   const peer = P.peer = new Peer();

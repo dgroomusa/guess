@@ -164,3 +164,6 @@ body{transition:background .25s,color .25s}
 .btn span{font-weight:400}
 /* tiny index marks before labels, Swiss-grid style */
 .col > .tag:first-child::before,.left .opts-row .tag::before,.right .joinline small::before{content:"";display:inline-block;width:.5em;height:.5em;background:var(--red);margin-right:.6em;vertical-align:.05em}
+
+.lobby .opts-row .chip{font-size:.68rem;padding:.75em 1.15em}
+.phone .opts-row .chip{font-size:.78rem;padding:.9em 1.1em}

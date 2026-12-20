@@ -73,7 +73,7 @@ function startArt(cv) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cap = $("#artcap"); let t0 = performance.now(), lastCap = 0;
   const size = () => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d); };
-  size(); const ro = new ResizeObserver(size); ro.observe(cv);
+  size(); const ro = new ResizeObserver(() => requestAnimationFrame(size)); ro.observe(cv);
   const frame = now => {
     if (!cv.isConnected) { ro.disconnect(); return; }
     const x = cv.getContext("2d"), W = cv.width, H = cv.height, css = getComputedStyle(document.documentElement);

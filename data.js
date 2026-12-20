@@ -4,51 +4,53 @@ const L = (name, slug, ...alt) => ({ name, slug, alt });
 const F = (name, code, ...alt) => ({ name, code, alt });
 const E = (name, emoji, ...alt) => ({ name, emoji, alt });
 
+// Symbol logos only: anything that spells out the brand name was removed after a visual check.
 const LOGO_SETS = {
-  food: [
-    L("McDonald's","mcdonalds","mcdonalds","mickey ds"), L("Burger King","burgerking"), L("KFC","kfc","kentucky fried chicken"),
-    L("Starbucks","starbucks"), L("Subway","subway"), L("Domino's","dominos","dominos pizza"), L("Pizza Hut","pizzahut"),
-    L("Wendy's","wendys"), L("Taco Bell","tacobell"), L("Dunkin'","dunkin","dunkin donuts"), L("Chipotle","chipotle"),
-    L("Popeyes","popeyes"), L("Papa John's","papajohns"), L("Tim Hortons","timhortons"), L("Shake Shack","shakeshack"),
-    L("Coca-Cola","cocacola","coke"), L("Pepsi","pepsi"), L("Red Bull","redbull"), L("Monster Energy","monsterenergy","monster"),
-    L("Nestlé","nestle","nestle"), L("Heinz","heinz"), L("Kellogg's","kellogs","kelloggs"), L("Pringles","pringles"),
-    L("Nutella","nutella"), L("Oreo","oreo"), L("Hershey's","hersheys","hershey"), L("Lay's","lays"), L("Doritos","doritos")
-  ],
   tech: [
-    L("Apple","apple"), L("Google","google"), L("Amazon","amazon"), L("Netflix","netflix"), L("Spotify","spotify"),
-    L("Intel","intel"), L("NVIDIA","nvidia"), L("Samsung","samsung"), L("Sony","sony"), L("GitHub","github"),
-    L("YouTube","youtube"), L("Instagram","instagram"), L("Facebook","facebook"), L("TikTok","tiktok"), L("Snapchat","snapchat"),
-    L("WhatsApp","whatsapp"), L("Discord","discord"), L("Reddit","reddit"), L("Pinterest","pinterest"), L("Twitch","twitch"),
-    L("Dropbox","dropbox"), L("Airbnb","airbnb"), L("Uber","uber"), L("PayPal","paypal"), L("eBay","ebay"),
-    L("Shopify","shopify"), L("Zoom","zoom"), L("Android","android"), L("Firefox","firefox"), L("Chrome","googlechrome","google chrome"),
-    L("Wikipedia","wikipedia"), L("OpenAI","openai"), L("Claude","claude"), L("Telegram","telegram"), L("Microsoft","microsoft"),
-    L("Slack","slack"), L("Adobe","adobe"), L("LinkedIn","linkedin"), L("Tesla","tesla"), L("Lyft","lyft")
+    L("Apple","apple"), L("Google","google"), L("Netflix","netflix"), L("Spotify","spotify"), L("NVIDIA","nvidia"),
+    L("GitHub","github"), L("YouTube","youtube"), L("Instagram","instagram"), L("Facebook","facebook"), L("TikTok","tiktok"),
+    L("Snapchat","snapchat"), L("WhatsApp","whatsapp"), L("Discord","discord"), L("Reddit","reddit"), L("Pinterest","pinterest"),
+    L("Twitch","twitch"), L("Dropbox","dropbox"), L("Android","android"), L("Firefox","firefox","mozilla firefox"),
+    L("Chrome","googlechrome","google chrome"), L("Wikipedia","wikipedia"), L("Telegram","telegram"), L("Claude","claude","anthropic"),
+    L("X","x","twitter","x twitter"), L("Threads","threads"), L("Messenger","messenger","facebook messenger"), L("Linux","linux","tux"),
+    L("Ubuntu","ubuntu"), L("Google Maps","googlemaps","maps"), L("Gmail","gmail","google mail"), L("Google Drive","googledrive","drive"),
+    L("Mastodon","mastodon"), L("Signal","signal"), L("WeChat","wechat"), L("Vimeo","vimeo"), L("SoundCloud","soundcloud"),
+    L("Shazam","shazam"), L("Waze","waze"), L("Tinder","tinder"), L("Strava","strava"), L("Safari","safari"), L("Opera","opera"),
+    L("Brave","brave"), L("Apple Music","applemusic","itunes","music"), L("Huawei","huawei"), L("Xiaomi","xiaomi","mi"),
+    L("OnePlus","oneplus","one plus"), L("Airbnb","airbnb"), L("PayPal","paypal"), L("Shopify","shopify")
   ],
   cars: [
-    L("Toyota","toyota"), L("Honda","honda"), L("Ford","ford"), L("BMW","bmw"), L("Mercedes-Benz","mercedes","mercedes benz","mercedesbenz"),
-    L("Audi","audi"), L("Volkswagen","volkswagen","vw"), L("Tesla","tesla"), L("Porsche","porsche"), L("Ferrari","ferrari"),
-    L("Lamborghini","lamborghini","lambo"), L("Chevrolet","chevrolet","chevy"), L("Nissan","nissan"), L("Mazda","mazda"),
-    L("Subaru","subaru"), L("Hyundai","hyundai"), L("Kia","kia"), L("Jeep","jeep"), L("Volvo","volvo"), L("MINI","mini"),
-    L("Land Rover","landrover","land rover"), L("Jaguar","jaguar"), L("Bugatti","bugatti"), L("Maserati","maserati"),
-    L("McLaren","mclaren"), L("Dodge","dodge"), L("Lexus","lexus"), L("Aston Martin","astonmartin","aston martin"),
-    L("Rolls-Royce","rollsroyce","rolls royce"), L("Bentley","bentley"), L("Fiat","fiat"), L("Peugeot","peugeot"), L("Renault","renault")
-  ],
-  sports: [
-    L("Nike","nike"), L("Adidas","adidas"), L("Puma","puma"), L("Under Armour","underarmour","under armour"), L("Reebok","reebok"),
-    L("New Balance","newbalance","new balance"), L("Converse","converse"), L("Vans","vans"), L("The North Face","thenorthface","north face"),
-    L("Jordan","jordan","air jordan"), L("NFL","nfl"), L("NBA","nba"), L("MLB","mlb"), L("NHL","nhl"), L("FIFA","fifa"),
-    L("Lacoste","lacoste"), L("Fila","fila"), L("ASICS","asics"), L("Umbro","umbro"), L("Skechers","skechers"),
-    L("Real Madrid","realmadrid","real madrid"), L("FC Barcelona","fcbarcelona","barcelona","barca"), L("Manchester United","manchesterunited","man united","man utd"),
-    L("Liverpool","liverpoolfc","liverpool"), L("Chelsea","chelseafc","chelsea"), L("Arsenal","arsenal"), L("Juventus","juventus"), L("Bayern Munich","fcbayernmunchen","bayern","bayern munich")
+    L("Toyota","toyota"), L("Honda","honda"), L("Tesla","tesla"), L("Audi","audi"), L("Volkswagen","volkswagen","vw"),
+    L("Porsche","porsche"), L("Ferrari","ferrari"), L("Lamborghini","lamborghini","lambo"), L("Chevrolet","chevrolet","chevy"),
+    L("Mazda","mazda"), L("Subaru","subaru"), L("Hyundai","hyundai"), L("Bugatti","bugatti"), L("Maserati","maserati"),
+    L("Rolls-Royce","rollsroyce","rolls royce"), L("Bentley","bentley"), L("Renault","renault"), L("Mitsubishi","mitsubishi"),
+    L("Citroën","citroen","citroen"), L("SEAT","seat"), L("Škoda","skoda","skoda"), L("Opel","opel","vauxhall"),
+    L("Cadillac","cadillac"), L("Infiniti","infiniti"), L("Acura","acura"), L("Suzuki","suzuki"), L("Polestar","polestar")
   ],
   play: [
-    L("LEGO","lego"), L("Minecraft","minecraft"), L("Roblox","roblox"), L("Nintendo","nintendo"), L("PlayStation","playstation"),
-    L("Xbox","xbox"), L("Steam","steam"), L("Epic Games","epicgames","epic games","fortnite"), L("Disney+","disneyplus","disney plus","disney"),
-    L("HBO","hbo"), L("Hulu","hulu"), L("Marvel","marvelstudios","marvel"), L("Star Wars","starwars","star wars"),
-    L("Pokémon","pokemon","pokemon"), L("Pixar","pixar"), L("Rockstar Games","rockstargames","rockstar"), L("Ubisoft","ubisoft"),
-    L("EA","ea","electronic arts"), L("SEGA","sega"), L("Duolingo","duolingo"), L("Crunchyroll","crunchyroll"),
-    L("Netflix","netflix"), L("Spotify","spotify"), L("YouTube","youtube"), L("Twitch","twitch"), L("Discord","discord"),
-    L("Paramount","paramountplus","paramount"), L("Peacock","peacock"), L("DC","dccomics","dc comics","dc")
+    L("Roblox","roblox"), L("PlayStation","playstation","ps","sony playstation"), L("Steam","steam","valve"),
+    L("Rockstar Games","rockstargames","rockstar","gta"), L("Ubisoft","ubisoft"), L("SEGA","sega"), L("Duolingo","duolingo"),
+    L("Crunchyroll","crunchyroll"), L("Paramount+","paramountplus","paramount","paramount plus"), L("Atari","atari"),
+    L("Twitch","twitch"), L("Discord","discord"), L("Netflix","netflix"), L("YouTube","youtube"), L("Spotify","spotify"),
+    L("Apple Music","applemusic","itunes"), L("Riot Games","riotgames","riot"), L("League of Legends","leagueoflegends","league","lol"),
+    L("Fortnite","fortnite","epic games"), L("Counter-Strike","counterstrike","counter strike","cs","csgo","cs2"),
+    L("Unreal Engine","unrealengine","unreal"), L("Battle.net","battledotnet","battlenet","blizzard"), L("Dota 2","dota2","dota"),
+    L("Audible","audible"), L("Rotten Tomatoes","rottentomatoes"), L("Goodreads","goodreads"), L("Letterboxd","letterboxd")
+  ],
+  shops: [
+    L("McDonald's","mcdonalds","mcdonalds","mickey ds"), L("Starbucks","starbucks"), L("Taco Bell","tacobell"), L("Red Bull","redbull"),
+    L("Target","target"), L("Shell","shell"), L("DoorDash","doordash","door dash"), L("Instacart","instacart"),
+    L("Deliveroo","deliveroo"), L("Carrefour","carrefour"), L("Mastercard","mastercard","master card"), L("PayPal","paypal"),
+    L("Shopify","shopify"), L("Airbnb","airbnb"), L("Bitcoin","bitcoin"), L("Ethereum","ethereum"), L("Peloton","peloton"),
+    L("Nike","nike"), L("Adidas","adidas"), L("Puma","puma"), L("Under Armour","underarmour","under armour"),
+    L("Reebok","reebok"), L("New Balance","newbalance","new balance"), L("Jordan","jordan","air jordan","jumpman"),
+    L("NBA","nba","basketball"), L("MLB","mlb","major league baseball","baseball")
+  ],
+  // only in the mixed Logos category
+  travel: [
+    L("Boeing","boeing"), L("United Airlines","unitedairlines","united"), L("American Airlines","americanairlines","american"),
+    L("Lufthansa","lufthansa"), L("Emirates","emirates"), L("Qantas","qantas"), L("Ryanair","ryanair"),
+    L("Southwest","southwestairlines","southwest airlines"), L("British Airways","britishairways"), L("Yamaha","yamahamotorcorporation","yamaha")
   ]
 };
 
@@ -76,12 +78,11 @@ const EMOJI = [
 ];
 
 const CATS = [
-  { id: "mix",    name: "Everything",       blurb: "Brands from every shelf", type: "icon", items: Object.values(LOGO_SETS).flat() },
-  { id: "food",   name: "Food & Drink",     blurb: "Fast food, snacks, soda", type: "icon", items: LOGO_SETS.food },
+  { id: "logos",  name: "Logos",            blurb: "Every symbol, no names", type: "icon", items: Object.values(LOGO_SETS).flat() },
   { id: "tech",   name: "Tech & Apps",      blurb: "Phones, sites, platforms", type: "icon", items: LOGO_SETS.tech },
   { id: "cars",   name: "Cars",             blurb: "Badges on the driveway", type: "icon", items: LOGO_SETS.cars },
-  { id: "sports", name: "Sports & Style",   blurb: "Teams, leagues, sneakers", type: "icon", items: LOGO_SETS.sports },
-  { id: "play",   name: "Games & Screens",  blurb: "Consoles, studios, streaming", type: "icon", items: LOGO_SETS.play },
+  { id: "play",   name: "Games & Screens",  blurb: "Games, streaming, studios", type: "icon", items: LOGO_SETS.play },
+  { id: "shops",  name: "Shops & Brands",   blurb: "Food, sneakers, stores", type: "icon", items: LOGO_SETS.shops },
   { id: "flags",  name: "Flags",            blurb: "Countries of the world", type: "flag", items: FLAGS },
   { id: "emoji",  name: "Emoji",            blurb: "Animals, food, things", type: "emoji", items: EMOJI }
 ];

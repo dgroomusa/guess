@@ -101,7 +101,7 @@ function matches(it, guess) {
 }
 
 /* ================= HOST (TV) ================= */
-const H = { code: "", peer: null, players: new Map(), phase: "lobby", settings: { cat: "mix", rounds: 10, mode: "choice" }, deck: [], qi: -1, q: null, qStart: 0, cat: null, endT: null, nextT: null, raf: 0 };
+const H = { code: "", peer: null, players: new Map(), phase: "lobby", settings: { cat: "logos", rounds: 10, mode: "choice" }, deck: [], qi: -1, q: null, qStart: 0, cat: null, endT: null, nextT: null, raf: 0 };
 const cat = () => CATS.find(c => c.id === H.settings.cat) || CATS[0];
 const vip = () => [...H.players.values()].find(p => p.online);
 const online = () => [...H.players.values()].filter(p => p.online);

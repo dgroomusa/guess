@@ -43,20 +43,25 @@ root.addEventListener("click", e => {
 });
 root.addEventListener("submit", e => { e.preventDefault(); const f = e.target.closest("[data-submit]"); if (f && actions[f.dataset.submit]) actions[f.dataset.submit](f, e); });
 
+// A phone: opened from the QR code, or a small touch screen. It joins games; the TV hosts them.
+const phoneLike = () => !!urlJoin() || matchMedia("(pointer: coarse) and (max-width: 900px)").matches;
 function landing() {
   setMode("land");
-  show(`<main>
-    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>A family game</span><span class="tools">${trackBtn()}${soundBtn()}${fsBtn()}${themeBtn()}</span></div>
-    <div class="copy">
-      <div class="intro"><h1 class="big">Name<br>it<i>.</i></h1>
-      <p class="lede">Logos, landmarks, animals and riddles, revealed a little at a time. Guess early, score more. One screen, everyone's phone.</p></div>
-      <div class="cols">
-        <div class="col"><span class="tag">01 · Big screen</span><button class="btn red" data-act="host">Host on this screen <span>→</span></button><p class="tag">Open this page on the TV, then scan the QR code</p></div>
-        <form class="col" data-submit="joinForm"><span class="tag">02 · Phone</span>
+  const joiner = phoneLike(); if (joiner) phoneSeen = true;
+  const joinForm = `<form class="col" data-submit="joinForm"><span class="tag">${joiner ? "Join a game" : "02 · Phone"}</span>
           <label class="field"><span class="tag">Room code</span><input class="code" id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(urlJoin())}" placeholder="ABCD"></label>
           <label class="field"><span class="tag">Your name</span><input id="jn" maxlength="12" autocomplete="off" value="${esc(LS.get("guess.name") || "")}" placeholder="Name"></label>
-          <button class="btn" type="submit">Join game <span>→</span></button><p class="err" id="jerr"></p></form>
-      </div>
+          <button class="btn ${joiner ? "red" : ""}" type="submit">Join game <span>→</span></button><p class="err" id="jerr"></p></form>`;
+  show(`<main class="${joiner ? "joiner" : ""}">
+    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>${joiner ? "Join a game" : "A family game"}</span><span class="tools">${joiner ? "" : trackBtn() + soundBtn() + fsBtn()}${themeBtn()}</span></div>
+    <div class="copy">
+      <div class="intro"><h1 class="big">${joiner ? "Join<br>in" : "Name<br>it"}<i>.</i></h1>
+      <p class="lede">${joiner ? "Type the code from the TV and your name. That's it." : "Logos, landmarks, animals and riddles, revealed a little at a time. Guess early, score more. One screen, everyone's phone."}</p></div>
+      ${joiner ? `<div class="cols">${joinForm}</div><p class="swap"><button class="link" data-act="host" type="button">Host a game on this screen instead →</button></p>`
+      : `<div class="cols">
+        <div class="col"><span class="tag">01 · Big screen</span><button class="btn red" data-act="host">Host on this screen <span>→</span></button><p class="tag">Open this page on the TV, then scan the QR code</p></div>
+        ${joinForm}
+      </div>`}
     </div>
     <figure class="art"><canvas id="art"></canvas><figcaption><span class="tag">Fig. 01 · Golden angle</span><span class="tag" id="artcap">θ 137.508°</span></figcaption></figure>
   </main>`);
@@ -107,7 +112,7 @@ function startArt(cv) {
   artRAF = requestAnimationFrame(frame);
 }
 const $ = s => root.querySelector(s);
-actions.host = () => startHost();
+actions.host = () => { phoneSeen = false; startHost(); }
 actions.joinForm = () => {
   const code = $("#jc").value.trim().toUpperCase(), name = $("#jn").value.trim();
   if (code.length !== 4) return ($("#jerr").textContent = "Enter the 4-letter room code.");
@@ -424,7 +429,7 @@ document.addEventListener("keydown", e => {
   if ((e.key === "m" || e.key === "M") && e.target.tagName !== "INPUT" && !phoneSeen) return actions.sound();
   if ((e.key === "f" || e.key === "F") && e.target.tagName !== "INPUT" && fsOK() && !document.body.classList.contains("phone")) return toggleFS();
   if (e.key !== "Enter" || e.target.tagName === "INPUT" || e.target.tagName === "BUTTON") return;
-  if (document.body.classList.contains("land")) return startHost();
+  if (document.body.classList.contains("land")) return phoneLike() ? undefined : actions.host();
   if (!H.peer) return;
   if (H.phase === "lobby") { if (!online().length) return flashHint("Scan the code first · at least one phone needs to join"); beginGame(); } else if (H.phase === "reveal") actions.hnext(); else if (H.phase === "final") toLobby();
 });

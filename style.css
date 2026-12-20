@@ -239,3 +239,13 @@ body.tv,body.land{font-size:1rem}
 .theme.snd.wait i{animation:sndwait 1s ease-in-out infinite}
 @keyframes sndwait{50%{transform:scale(1.5);opacity:.4}}
 @media (prefers-reduced-motion:reduce){.theme.snd.wait i{animation:none}}
+
+/* phone join view: the form comes first, the animation sits quietly underneath */
+.land main.joiner .swap{margin:0}
+.link{cursor:pointer;font:inherit;font-size:.8em;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--grey);text-decoration:underline;text-underline-offset:.25em}
+.link:hover{color:var(--ink)}
+@media(max-width:860px){
+  .land main.joiner .copy{grid-row:2}
+  .land main.joiner .art{order:0;grid-row:3}
+  .land main.joiner .art canvas{height:26vh}
+}

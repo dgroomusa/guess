@@ -365,7 +365,7 @@ function renderReveal() {
       <div class="spacer"></div>
       <button class="btn ${last ? "red" : ""}" data-act="hnext">${last ? "Final scores" : "Next"} <span>→</span></button>
     </aside>
-    <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:2.4rem;min-height:0">
+    <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:2.4rem;min-height:0">
       ${H.cat.type === "clues" ? `<div class="stage clues small">${cluesHtml(H.q.item, 5)}</div>` : `<div class="stage"><canvas id="cv" width="900" height="900"></canvas></div>`}
       <div class="board" style="align-self:start;overflow:hidden">${b.map((p, i) => `<div class="row ${i === 0 && p.score > 0 ? "first" : ""}" style="grid-template-columns:2rem 1fr 5.5rem 4rem"><span class="n">${pad2(i + 1)}</span><span>${esc(p.name)}</span><span class="pts ${p.got ? "plus" : ""}">${p.got ? "+" + p.pts : "—"}</span><span class="sc">${p.score}</span></div>`).join("")}</div>
     </div></div></main>`);

@@ -208,8 +208,8 @@ const CATS = [
   { id: "who",    name: "Who Am I?",        blurb: "Famous people, five clues", type: "clues", items: PEOPLE },
   { id: "what",   name: "What Am I?",       blurb: "Everyday things, five clues", type: "clues", items: THINGS },
   { id: "flags",  name: "Flags",            blurb: "Countries of the world", type: "flag", items: FLAGS },
-  { id: "emoji",  name: "Emoji",            blurb: "Animals, food, things", type: "emoji", items: EMOJI },
-  { id: "family", name: "Family Photos",    blurb: "Your own pictures", type: "family", items: [] }
+  { id: "emoji",  name: "Emoji",            blurb: "Animals, food, things", type: "emoji", items: EMOJI }
+  // { id: "family", name: "Family Photos", blurb: "Your own pictures", type: "family", items: [] }  // hidden for now; picker code is in app.js
 ];
 
 async function wikiSrc(page) {

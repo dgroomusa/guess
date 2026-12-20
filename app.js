@@ -261,7 +261,7 @@ const Sound = (() => {
     unlock() { if (on) { ensure(); setTimeout(refresh, 400); } },
     play() { // start (or resume) the loop at full level
       if (!on) return; playing = true; level(1); ensure();
-      if (!timer) timer = setInterval(schedule, 120); schedule();
+      if (!timer) timer = setInterval(schedule, 120); schedule(); refresh();
     },
     duck(d) { if (playing) level(d ? 0.3 : 1); },
     stop() { // fade out, then stop the scheduler
@@ -273,9 +273,9 @@ const Sound = (() => {
   ["pointerdown", "pointerup", "click", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, () => api.unlock(), { passive: true, capture: true }));
   return api;
 })();
-const soundLabel = () => !Sound.on ? "Sound off" : Sound.blocked ? "Tap for sound" : "Sound on";
-window.addEventListener("soundstate", () => document.querySelectorAll(".snd").forEach(b => { b.lastChild.textContent = soundLabel(); }));
-const soundBtn = () => `<button class="theme snd ${Sound.on ? "" : "off"}" data-act="sound" type="button"><i></i>${soundLabel()}</button>`;
+const soundLabel = () => !Sound.on ? "Sound off" : Sound.blocked ? "Click for sound" : "Sound on";
+window.addEventListener("soundstate", () => document.querySelectorAll(".snd").forEach(b => { b.lastChild.textContent = soundLabel(); b.classList.toggle("wait", Sound.blocked); }));
+const soundBtn = () => `<button class="theme snd ${Sound.on ? "" : "off"}${Sound.blocked ? " wait" : ""}" data-act="sound" type="button"><i></i>${soundLabel()}</button>`;
 actions.sound = () => {
   Sound.toggle();
   document.querySelectorAll(".snd").forEach(b => { b.lastChild.textContent = soundLabel(); b.classList.toggle("off", !Sound.on); });

@@ -235,3 +235,7 @@ body.tv,body.land{font-size:1rem}
 .theme.snd i{background:var(--ink)}
 .theme.snd.off i{background:transparent}
 .theme.snd.off{opacity:.55}
+.theme.snd.wait{color:var(--red-text)}
+.theme.snd.wait i{animation:sndwait 1s ease-in-out infinite}
+@keyframes sndwait{50%{transform:scale(1.5);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.theme.snd.wait i{animation:none}}

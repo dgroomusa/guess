@@ -8,13 +8,26 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body class="land">
-<div id="app"></div>
+<div id="app"><p id="boot" style="padding:2rem;font:15px/1.4 Menlo,monospace;color:#8C8C86">Loading Guess…</p></div>
+<script>
+  // If anything fails while starting up, show it on the page instead of a blank screen.
+  (function () {
+    function show(msg) {
+      var b = document.getElementById("boot") || document.body.appendChild(document.createElement("p"));
+      b.id = "boot"; b.style.cssText = "padding:2rem;font:14px/1.5 Menlo,monospace;color:#B00;white-space:pre-wrap;background:#fff";
+      b.textContent = "Guess couldn't start in this browser.\n\n" + msg + "\n\nBrowser: " + navigator.userAgent;
+    }
+    window.addEventListener("error", function (e) { show((e.message || "Error") + (e.filename ? "\n" + e.filename.split("/").pop() + ":" + e.lineno + ":" + e.colno : "")); });
+    window.addEventListener("unhandledrejection", function (e) { show("Promise: " + (e.reason && e.reason.message || e.reason)); });
+    window.addEventListener("load", function () { setTimeout(function () { var b = document.getElementById("boot"); if (b && !document.querySelector("main")) show("The page loaded but nothing was drawn."); }, 1500); });
+  })();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="data.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="data.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

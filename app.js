@@ -36,7 +36,7 @@ let phoneSeen = !!joinParam; // this device is a phone (opened from the QR code)
 const urlJoin = () => (new URLSearchParams(location.search).get("join") || "").toUpperCase();
 const actions = {};
 actions.fs = () => toggleFS();
-actions.theme = (d, el) => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; LS.set("guess.theme", t); applyTheme(t); document.querySelectorAll(".theme:not(.fs):not(.snd)").forEach(b => b.innerHTML = `<i></i>${t === "dark" ? "Light" : "Dark"}`); window.dispatchEvent(new Event("themechange")); };
+actions.theme = (d, el) => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; LS.set("guess.theme", t); applyTheme(t); document.querySelectorAll(".theme:not(.fs):not(.snd):not(.trk)").forEach(b => b.innerHTML = `<i></i>${t === "dark" ? "Light" : "Dark"}`); window.dispatchEvent(new Event("themechange")); };
 root.addEventListener("click", e => {
   const t = e.target.closest("[data-act]");
   if (t && actions[t.dataset.act]) actions[t.dataset.act](t.dataset, t, e);
@@ -46,7 +46,7 @@ root.addEventListener("submit", e => { e.preventDefault(); const f = e.target.cl
 function landing() {
   setMode("land");
   show(`<main>
-    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>A family game</span><span class="tools">${soundBtn()}${fsBtn()}${themeBtn()}</span></div>
+    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>A family game</span><span class="tools">${trackBtn()}${soundBtn()}${fsBtn()}${themeBtn()}</span></div>
     <div class="copy">
       <div class="intro"><h1 class="big">Name<br>it<i>.</i></h1>
       <p class="lede">Logos, landmarks, animals and riddles, revealed a little at a time. Guess early, score more. One screen, everyone's phone.</p></div>
@@ -206,8 +206,7 @@ function matches(it, guess) {
    screen, fades out at the end. Browsers only allow sound after a tap, so the context is
    unlocked by the first click or key press on the TV. */
 const Sound = (() => {
-  let ctx = null, master = null, an = null, bins = null, eB = 0, eH = 0, timer = 0, playing = false, step = 0, next = 0, on = LS.get("guess.sound") !== "off";
-  const S = 60 / 92 / 2; // one eighth note at 92 bpm
+  let ctx = null, master = null, nbuf = null, an = null, bins = null, eB = 0, eH = 0, timer = 0, playing = false, step = 0, next = 0, on = LS.get("guess.sound") !== "off";
   const BASS = [110, 87.31, 130.81, 98];
   const ARP = [[440, 523.25, 659.25], [349.23, 440, 523.25], [523.25, 659.25, 783.99], [392, 493.88, 587.33]];
   const PAT = [0, -1, 1, 2, 1, -1, 2, 1];
@@ -217,6 +216,7 @@ const Sound = (() => {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !active()) return null;
       ctx = new AC(); master = ctx.createGain(); master.gain.value = 0;
+      nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); { const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
       const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination); // keeps the louder mix from clipping
       an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.6; comp.connect(an); bins = new Uint8Array(an.frequencyBinCount);
       ctx.onstatechange = refresh; level(want);
@@ -231,17 +231,65 @@ const Sound = (() => {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(fl); fl.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
   }
+  /* drum + synth helpers */
+  function kick(t, vol) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.13);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.4);
+  }
+  function noise(t, dur, vol, type, freq) {
+    const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = nbuf; n.loop = true; fl.type = type; fl.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    n.connect(fl); fl.connect(g); g.connect(master); n.start(t, Math.random()); n.stop(t + dur + 0.02);
+  }
+  function pad(f, t, dur, vol, cut) { // detuned saw that swells back in after each kick: the "pumping" house sound
+    for (const det of [-7, 7]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), fl = ctx.createBiquadFilter();
+      o.type = "sawtooth"; o.frequency.value = f; o.detune.value = det; fl.type = "lowpass"; fl.frequency.value = cut; fl.Q.value = 5;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.7); g.gain.setValueAtTime(vol, t + dur * 0.95); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(fl); fl.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+    }
+  }
+  const TRACKS = {
+    calm: { name: "Calm", S: 60 / 92 / 2, len: 8, play(step, t) {
+      const bar = (step >> 3) % 4, i = step & 7;
+      if (i === 0 || i === 4) { const f = BASS[bar] * (i === 4 ? 2 : 1), d = i === 0 ? 1.1 : 0.5; tone("triangle", f, t, d, i === 0 ? 0.5 : 0.28, 900); tone("sine", f * 2, t, d * .7, 0.22, 1800); } // octave up so small speakers carry it
+      const n = PAT[i]; if (n >= 0) tone("triangle", ARP[bar][n], t, 0.5, 0.3, 3200);
+      if (i === 2 || i === 6) tone("sine", 1760, t, 0.05, 0.05, 4000); // soft tick
+    } },
+    // Disco: four-on-the-floor, funky octave bass, pumping filter-swept saw chords, robot arpeggio (original, in the French-house spirit)
+    disco: { name: "Disco", S: 60 / 118 / 4, len: 16, play(step, t) {
+      const bar = (step >> 4) % 4, i = step & 15, beat = 60 / 118;
+      const root = [110, 146.83, 98, 130.81][bar], ch = [[220, 261.63, 329.63, 392], [293.66, 349.23, 440, 523.25], [196, 246.94, 293.66, 349.23], [261.63, 329.63, 392, 493.88]][bar];
+      if (i % 4 === 0) kick(t, 0.8);
+      if (i === 4 || i === 12) noise(t, 0.13, 0.3, "bandpass", 1800);
+      if (i % 4 === 2) noise(t, 0.12, 0.13, "highpass", 8000); else if (i & 1) noise(t, 0.03, 0.045, "highpass", 9000);
+      if ([0, 3, 6, 7, 10, 13, 15].includes(i)) { const f = root * ([6, 13].includes(i) ? 2 : 1); tone("sawtooth", f, t, 0.17, 0.3, 700); tone("sine", f, t, 0.2, 0.3, 400); }
+      const cut = 500 + 2600 * (0.5 - 0.5 * Math.cos(step / 64 * 6.2832)); // slow filter sweep across 4 bars
+      if (i % 4 === 0) ch.forEach(f => pad(f, t, beat * 0.98, 0.07, cut));
+      if (i & 1) tone("square", ch[(i >> 1) % 4] * 2, t, 0.08, 0.05, 2600); // robotic 16th arpeggio
+      if (i === 3 || i === 10) tone("sawtooth", ch[3] * 2, t, 0.14, 0.1, 3200); // chord stab
+    } },
+    // Arcade: bright chiptune, square-wave arpeggios, punchy drums
+    arcade: { name: "Arcade", S: 60 / 140 / 4, len: 16, play(step, t) {
+      const bar = (step >> 4) % 4, i = step & 15;
+      const root = [261.63, 196, 220, 174.61][bar], ch = [[261.63, 329.63, 392], [392, 493.88, 587.33], [440, 523.25, 659.25], [349.23, 440, 523.25]][bar];
+      if (i % 8 === 0) kick(t, 0.65);
+      if (i === 4 || i === 12) noise(t, 0.1, 0.26, "highpass", 1500);
+      if (i % 4 === 2) noise(t, 0.04, 0.09, "highpass", 8000);
+      if (i % 2 === 0) { tone("square", root, t, 0.15, 0.2, 1400); tone("sine", root / 2, t, 0.15, 0.25, 400); }
+      tone("square", ch[[0, 1, 2, 1, 0, 1, 2, 1, 2, 1, 0, 1, 2, 1, 0, 2][i]] * 2, t, 0.11, i % 4 === 0 ? 0.17 : 0.11, 4200);
+    } },
+  };
+  const ORDER = ["calm", "disco", "arcade"];
+  let cur = LS.get("guess.track"); if (!TRACKS[cur]) cur = "calm";
   function schedule() {
     ensure(); // keeps trying to start or resume until the browser allows it
     if (!ctx || ctx.state !== "running") { next = 0; return; }
     if (!next || next < ctx.currentTime - 0.2) next = ctx.currentTime + 0.05; // tab was throttled: don't play catch-up
-    while (next < ctx.currentTime + 0.7) {
-      const bar = (step >> 3) % 4, i = step & 7;
-      if (i === 0 || i === 4) { const f = BASS[bar] * (i === 4 ? 2 : 1), d = i === 0 ? 1.1 : 0.5; tone("triangle", f, next, d, i === 0 ? 0.5 : 0.28, 900); tone("sine", f * 2, next, d * .7, 0.22, 1800); } // octave up so small speakers carry it
-      const n = PAT[i]; if (n >= 0) tone("triangle", ARP[bar][n], next, 0.5, 0.3, 3200);
-      if (i === 2 || i === 6) tone("sine", 1760, next, 0.05, 0.05, 4000); // soft tick
-      next += S; step++;
-    }
+    while (next < ctx.currentTime + 0.7) { const T = TRACKS[cur]; T.play(step, next); next += T.S; step++; }
   }
   const level = v => { want = v; if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.25); };
   const api = {
@@ -257,6 +305,8 @@ const Sound = (() => {
       return { bass: eB, hi: eH };
     },
     get on() { return on; },
+    get track() { return TRACKS[cur].name; },
+    nextTrack() { cur = ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length]; LS.set("guess.track", cur); step = 0; next = 0; return TRACKS[cur].name; },
     get blocked() { return on && playing && (!ctx || ctx.state !== "running"); },
     unlock() { if (on) { ensure(); setTimeout(refresh, 400); } },
     play() { // start (or resume) the loop at full level
@@ -273,6 +323,8 @@ const Sound = (() => {
   ["pointerdown", "pointerup", "click", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, () => api.unlock(), { passive: true, capture: true }));
   return api;
 })();
+const trackBtn = () => `<button class="theme trk" data-act="track" type="button" title="Change the music (N)">♪ ${Sound.track}</button>`;
+actions.track = () => { Sound.nextTrack(); document.querySelectorAll(".trk").forEach(b => { b.textContent = "♪ " + Sound.track; }); if (!Sound.on) actions.sound(); };
 const soundLabel = () => !Sound.on ? "Sound off" : Sound.blocked ? "Click for sound" : "Sound on";
 window.addEventListener("soundstate", () => document.querySelectorAll(".snd").forEach(b => { b.lastChild.textContent = soundLabel(); b.classList.toggle("wait", Sound.blocked); }));
 const soundBtn = () => `<button class="theme snd ${Sound.on ? "" : "off"}${Sound.blocked ? " wait" : ""}" data-act="sound" type="button"><i></i>${soundLabel()}</button>`;
@@ -367,6 +419,7 @@ actions.hnext = () => { if (H.phase === "reveal") { clearTimeout(H.nextT); nextQ
 actions.hagain = () => toLobby();
 document.addEventListener("keydown", e => {
   if ((e.key === "d" || e.key === "D") && e.target.tagName !== "INPUT") return actions.theme();
+  if ((e.key === "n" || e.key === "N") && e.target.tagName !== "INPUT" && !phoneSeen) return actions.track();
   if ((e.key === "m" || e.key === "M") && e.target.tagName !== "INPUT" && !phoneSeen) return actions.sound();
   if ((e.key === "f" || e.key === "F") && e.target.tagName !== "INPUT" && fsOK() && !document.body.classList.contains("phone")) return toggleFS();
   if (e.key !== "Enter" || e.target.tagName === "INPUT" || e.target.tagName === "BUTTON") return;
@@ -380,7 +433,7 @@ function renderLobby() {
   const qr = qrcode(0, "M"); qr.addData(joinUrl()); qr.make();
   const ps = online(), c = cat(), s = H.settings, v = vip();
   show(`<main class="lobby">
-    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${ps.length} player${ps.length === 1 ? "" : "s"}</span><span class="tools">${soundBtn()}${fsBtn()}${themeBtn()}</span></div>
+    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${ps.length} player${ps.length === 1 ? "" : "s"}</span><span class="tools">${trackBtn()}${soundBtn()}${fsBtn()}${themeBtn()}</span></div>
     <div class="body">
       <div class="left">
         <div><h1 class="big">Join<br>in<i>.</i></h1>
@@ -480,7 +533,7 @@ function flashHint(txt) {
   clearTimeout(flashHint.t); flashHint.t = setTimeout(() => { h.textContent = old; h.style.color = ""; }, 2600);
 }
 /* ---- TV views ---- */
-function topbar() { return `<div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${esc(H.cat.name)}</span><span class="tools">${soundBtn()}${fsBtn()}${themeBtn()}</span></div>`; }
+function topbar() { return `<div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${esc(H.cat.name)}</span><span class="tools">${trackBtn()}${soundBtn()}${fsBtn()}${themeBtn()}</span></div>`; }
 function renderQuestion() {
   const q = H.q, typed = H.settings.mode === "type";
   show(`<main class="tvq">${topbar()}<div class="body">

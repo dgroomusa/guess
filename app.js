@@ -1,0 +1,447 @@
+(() => {
+"use strict";
+const root = document.getElementById("app");
+const PREFIX = "guessfam-";
+const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pad2 = n => String(n).padStart(2, "0");
+const randCode = () => Array.from({ length: 4 }, () => ALPHA[Math.random() * ALPHA.length | 0]).join("");
+const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+const lev = (a, b) => { const m = a.length, n = b.length; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
+const LETTERS = ["A", "B", "C", "D"];
+const STAGES = [4, 6, 8, 11, 15, 21, 30, 44, 70, 0]; // cells across; 0 = full resolution
+const SECS = 20, REVEAL_MS = 7000;
+
+function setMode(cls) { document.body.className = cls; }
+function show(html) { root.innerHTML = html; }
+
+/* ================= LANDING ================= */
+const joinParam = (new URLSearchParams(location.search).get("join") || "").toUpperCase();
+const actions = {};
+root.addEventListener("click", e => {
+  const t = e.target.closest("[data-act]");
+  if (t && actions[t.dataset.act]) actions[t.dataset.act](t.dataset, t, e);
+});
+root.addEventListener("submit", e => { e.preventDefault(); const f = e.target.closest("[data-submit]"); if (f && actions[f.dataset.submit]) actions[f.dataset.submit](f, e); });
+
+function landing() {
+  setMode("land");
+  show(`<main>
+    <div class="top"><span class="mark">Guess<i>.</i></span><span>A family game</span></div>
+    <h1 class="big">Name<br>it<i>.</i></h1>
+    <p class="lede">Logos, flags and emoji appear as a blur and sharpen by the second. Guess early, score more. One screen, everyone's phone.</p>
+    <div class="cols">
+      <div class="col"><span class="tag">01 · Big screen</span><button class="btn red" data-act="host">Host on this screen <span>→</span></button><p class="tag">Open this page on the TV, then scan the QR code</p></div>
+      <form class="col" data-submit="joinForm"><span class="tag">02 · Phone</span>
+        <label class="field"><span class="tag">Room code</span><input class="code" id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(joinParam)}" placeholder="ABCD"></label>
+        <label class="field"><span class="tag">Your name</span><input id="jn" maxlength="12" autocomplete="off" value="${esc(LS.get("guess.name") || "")}" placeholder="Name"></label>
+        <button class="btn" type="submit">Join game <span>→</span></button><p class="err" id="jerr"></p></form>
+    </div></main>`);
+  if (joinParam) setTimeout(() => $("#jn")?.focus(), 50);
+}
+const $ = s => root.querySelector(s);
+actions.host = () => startHost();
+actions.joinForm = () => {
+  const code = $("#jc").value.trim().toUpperCase(), name = $("#jn").value.trim();
+  if (code.length !== 4) return ($("#jerr").textContent = "Enter the 4-letter room code.");
+  if (!name) return ($("#jerr").textContent = "Pick a name.");
+  LS.set("guess.name", name);
+  startPlayer(code, name);
+};
+
+/* ================= IMAGE RENDERING ================= */
+function loadImage(src, ms = 7000) {
+  return new Promise(res => {
+    const img = new Image(); let done = false;
+    const fin = ok => { if (!done) { done = true; res(ok ? img : null); } };
+    img.onload = () => fin(img.naturalWidth > 0 || true);
+    img.onerror = () => fin(false);
+    setTimeout(() => fin(false), ms);
+    img.src = src;
+  });
+}
+function baseCanvas(it, cat) {
+  if (it._base) return it._base;
+  const S = 400, c = document.createElement("canvas"); c.width = c.height = S;
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, S, S);
+  if (cat.type === "emoji") {
+    x.font = `${S * .62}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(it.emoji, S / 2, S / 2 + S * .04);
+  } else {
+    const iw = cat.type === "flag" ? it.img.naturalWidth || 3 : 1, ih = cat.type === "flag" ? it.img.naturalHeight || 2 : 1;
+    const box = cat.type === "flag" ? S * .86 : S * .62, r = Math.min(box / iw, box / ih), w = iw * r, h = ih * r;
+    x.imageSmoothingQuality = "high"; x.drawImage(it.img, (S - w) / 2, (S - h) / 2, w, h);
+  }
+  return (it._base = c);
+}
+function drawItem(cv, it, cat, cells) {
+  const x = cv.getContext("2d"), W = cv.width, base = baseCanvas(it, cat);
+  x.fillStyle = "#fff"; x.fillRect(0, 0, W, W);
+  if (!cells) { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(base, 0, 0, W, W); return; }
+  const s = document.createElement("canvas"); s.width = s.height = cells;
+  const sx = s.getContext("2d"); sx.imageSmoothingEnabled = true; sx.imageSmoothingQuality = "high";
+  // two-step downsample for a cleaner average
+  const mid = document.createElement("canvas"); const m = Math.max(cells * 4, 32); mid.width = mid.height = m;
+  const mx = mid.getContext("2d"); mx.imageSmoothingQuality = "high"; mx.drawImage(base, 0, 0, m, m);
+  sx.drawImage(mid, 0, 0, cells, cells);
+  x.imageSmoothingEnabled = false; x.drawImage(s, 0, 0, W, W);
+}
+
+/* ================= ANSWER MATCHING ================= */
+function matches(it, guess) {
+  const g = norm(guess); if (!g) return false;
+  for (const n of [it.name, ...(it.alt || [])]) {
+    const t = norm(n); if (g === t) return true;
+    const tol = t.length >= 9 ? 2 : t.length >= 5 ? 1 : 0;
+    if (tol && lev(g, t) <= tol) return true;
+  }
+  return false;
+}
+
+/* ================= HOST (TV) ================= */
+const H = { code: "", peer: null, players: new Map(), phase: "lobby", settings: { cat: "mix", rounds: 10, mode: "choice" }, deck: [], qi: -1, q: null, qStart: 0, cat: null, endT: null, nextT: null, raf: 0 };
+const cat = () => CATS.find(c => c.id === H.settings.cat) || CATS[0];
+const vip = () => [...H.players.values()].find(p => p.online);
+const online = () => [...H.players.values()].filter(p => p.online);
+const board = () => [...H.players.values()].sort((a, b) => b.score - a.score);
+const joinUrl = () => `${location.origin}${location.pathname}?join=${H.code}`;
+
+function startHost() {
+  setMode("tv");
+  show(`<main><div class="loading"><span class="tag">Opening a room</span><div class="big">…</div></div></main>`);
+  if (typeof Peer === "undefined") return show(`<main><p class="err">Could not load the connection library (PeerJS). Check the internet connection and reload.</p></main>`);
+  H.code = randCode();
+  try { H.peer && H.peer.destroy(); } catch {}
+  const peer = H.peer = new Peer(PREFIX + H.code);
+  peer.on("open", () => { H.phase = "lobby"; renderLobby(); });
+  peer.on("error", err => {
+    if (err.type === "unavailable-id") return startHost();
+    show(`<main><p class="err">Connection problem: ${esc(err.type)}. Reload the page to try again.</p></main>`);
+  });
+  peer.on("disconnected", () => { try { peer.reconnect(); } catch {} });
+  peer.on("connection", c => {
+    c.on("data", m => onClientMsg(c, m));
+    c.on("close", () => onClientClose(c));
+    c.on("error", () => onClientClose(c));
+  });
+}
+const send = (p, m) => { try { p.conn && p.conn.open && p.conn.send(m); } catch {} };
+const lobbyMsg = p => ({ t: "lobby", vip: vip() === p, vipName: vip()?.name || "", players: online().map(x => x.name), settings: H.settings, cats: CATS.map(c => ({ id: c.id, name: c.name })) });
+function broadcastLobby() { online().forEach(p => send(p, lobbyMsg(p))); }
+function revealMsg(p) {
+  const b = board(); return { t: "reveal", answer: H.q.item.name, got: p.got, pts: p.pts, score: p.score, rank: b.indexOf(p) + 1, of: b.length, last: H.qi === H.deck.length - 1, vip: vip() === p };
+}
+function finalMsg(p) { const b = board(); return { t: "final", rank: b.indexOf(p) + 1, board: b.map(x => ({ name: x.name, score: x.score })), vip: vip() === p }; }
+function qMsg(p) {
+  const q = H.q; return { t: "q", n: H.qi + 1, total: H.deck.length, mode: H.settings.mode, options: q.options, secs: SECS, left: Math.max(0, SECS - (Date.now() - H.qStart) / 1000), done: isDone(p), got: p.got, choice: p.choice ?? null };
+}
+function sendState(p) {
+  if (H.phase === "lobby") send(p, lobbyMsg(p));
+  else if (H.phase === "loading") send(p, { t: "loading" });
+  else if (H.phase === "question") send(p, qMsg(p));
+  else if (H.phase === "reveal") send(p, revealMsg(p));
+  else if (H.phase === "final") send(p, finalMsg(p));
+}
+function onClientMsg(conn, m) {
+  if (!m || typeof m !== "object") return;
+  if (m.t === "hello") {
+    const pid = String(m.pid || "").slice(0, 40), name = String(m.name || "Player").trim().slice(0, 12) || "Player";
+    if (!pid) return;
+    let p = H.players.get(pid);
+    if (!p) { if (H.phase !== "lobby" && H.phase !== "final") { /* late joiner: allowed, joins with 0 */ } p = { pid, name, score: 0, pts: 0, got: false, tries: 0, choice: null }; H.players.set(pid, p); }
+    p.name = name; p.conn = conn; p.online = true; conn._pid = pid;
+    sendState(p);
+    if (H.phase === "lobby") { broadcastLobby(); renderLobby(); }
+    else if (H.phase === "question") updateAnswered();
+    return;
+  }
+  const p = H.players.get(conn._pid); if (!p) return;
+  if (m.t === "answer") onAnswer(p, m);
+  else if (p === vip()) {
+    if (m.t === "settings" && H.phase === "lobby") setSetting(m.k, m.v);
+    else if (m.t === "start" && H.phase === "lobby") beginGame();
+    else if (m.t === "next" && H.phase === "reveal") { clearTimeout(H.nextT); nextQuestion(); }
+    else if (m.t === "again" && H.phase === "final") toLobby();
+  }
+}
+function onClientClose(conn) {
+  const p = H.players.get(conn._pid); if (!p || p.conn !== conn) return;
+  p.online = false;
+  if (H.phase === "lobby") { broadcastLobby(); renderLobby(); }
+  else if (H.phase === "question") { updateAnswered(); maybeEndRound(); }
+}
+function setSetting(k, v) {
+  const s = H.settings;
+  if (k === "cat" && CATS.some(c => c.id === v)) s.cat = v;
+  if (k === "rounds" && [5, 10, 15].includes(+v)) s.rounds = +v;
+  if (k === "mode" && ["choice", "type"].includes(v)) s.mode = v;
+  broadcastLobby(); renderLobby();
+}
+actions.hset = d => setSetting(d.k, d.v);
+actions.hstart = () => H.phase === "lobby" && beginGame();
+actions.hnext = () => { if (H.phase === "reveal") { clearTimeout(H.nextT); nextQuestion(); } };
+actions.hagain = () => toLobby();
+document.addEventListener("keydown", e => {
+  if (!H.peer || e.key !== "Enter") return;
+  if (H.phase === "lobby") beginGame(); else if (H.phase === "reveal") actions.hnext(); else if (H.phase === "final") toLobby();
+});
+
+function renderLobby() {
+  cancelAnimationFrame(H.raf);
+  const qr = qrcode(0, "M"); qr.addData(joinUrl()); qr.make();
+  const ps = online(), c = cat(), s = H.settings, v = vip();
+  show(`<main class="lobby">
+    <div class="top"><span class="mark">Guess<i>.</i></span><span>Room ${H.code}</span><span>${ps.length} player${ps.length === 1 ? "" : "s"}</span></div>
+    <div class="body">
+      <div class="left">
+        <div><h1 class="big">Join<br>in<i>.</i></h1>
+          ${ps.length ? `<ol class="players">${ps.map((p, i) => `<li><span>${pad2(i + 1)}</span>${esc(p.name)}${p === v ? "<em>Host</em>" : ""}</li>`).join("")}</ol>` : `<p class="empty">Scan the code with your phone camera.</p>`}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:.9rem">
+          <div class="opts-row"><span class="tag">Category</span></div>
+          <div class="cats">${CATS.map(x => `<button class="chip ${x.id === s.cat ? "on" : ""}" data-act="hset" data-k="cat" data-v="${x.id}">${esc(x.name)}</button>`).join("")}</div>
+          <div class="opts-row"><span class="tag">Rounds</span>${[5, 10, 15].map(n => `<button class="chip ${n === s.rounds ? "on" : ""}" data-act="hset" data-k="rounds" data-v="${n}">${n}</button>`).join("")}
+            <span class="tag" style="margin-left:1.2rem">Answers</span>${[["choice", "Pick"], ["type", "Type"]].map(([k, l]) => `<button class="chip ${k === s.mode ? "on" : ""}" data-act="hset" data-k="mode" data-v="${k}">${l}</button>`).join("")}</div>
+        </div>
+      </div>
+      <div class="right">
+        <div class="qrbox">${qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true })}</div>
+        <div class="joinline"><div><small>Room code</small><div class="code">${H.code}</div></div></div>
+        <p class="tag" style="line-height:1.5">${esc(location.host + location.pathname.replace(/index\.html$/, ""))}</p>
+      </div>
+    </div>
+    <div class="foot"><span class="hint">${ps.length ? (v ? esc(v.name) + " can start from their phone" : "") : "Waiting for players"} · or press Enter</span>
+      <button class="btn red" data-act="hstart" ${ps.length ? "" : "disabled"}>Start · ${esc(c.name)} <span>→</span></button></div>
+  </main>`);
+}
+
+async function beginGame() {
+  if (!online().length) return;
+  H.phase = "loading"; broadcastAll({ t: "loading" });
+  const c = H.cat = cat();
+  show(`<main class="tvq"><div class="top"><span class="mark">Guess<i>.</i></span><span>Room ${H.code}</span><span>${esc(c.name)}</span></div><div class="loading"><span class="tag">Getting pictures ready</span><div class="big">…</div></div></main>`);
+  let pool = shuffle(c.items);
+  const seen = new Set(); pool = pool.filter(i => !seen.has(i.name) && seen.add(i.name));
+  const cand = pool.slice(0, Math.min(pool.length, H.settings.rounds * 2 + 4));
+  const loaded = await Promise.all(cand.map(async it => {
+    if (c.type === "emoji") return it;
+    const img = await loadImage(itemSrc(c, it)); if (!img) return null; it.img = img; return it;
+  }));
+  const good = loaded.filter(Boolean).slice(0, H.settings.rounds);
+  if (good.length < 3) { show(`<main><p class="err">Couldn't load pictures for this category (${good.length} found). Check the internet connection, then reload.</p></main>`); return; }
+  const names = [...new Set(c.items.map(i => i.name))];
+  H.deck = good.map(item => ({ item, options: shuffle([item.name, ...shuffle(names.filter(n => n !== item.name)).slice(0, 3)]) }));
+  H.players.forEach(p => { p.score = 0; p.pts = 0; });
+  H.qi = -1; nextQuestion();
+}
+function toLobby() {
+  clearTimeout(H.endT); clearTimeout(H.nextT);
+  H.phase = "lobby"; H.players.forEach(p => { p.score = 0; });
+  broadcastLobby(); renderLobby();
+}
+function broadcastAll(m) { online().forEach(p => send(p, m)); }
+const isDone = p => p.got || (H.settings.mode === "choice" && p.choice != null);
+
+function nextQuestion() {
+  clearTimeout(H.nextT);
+  H.qi++;
+  if (H.qi >= H.deck.length) return finish();
+  H.q = H.deck[H.qi]; H.phase = "question"; H.qStart = Date.now();
+  H.players.forEach(p => { p.got = false; p.pts = 0; p.tries = 0; p.choice = null; });
+  online().forEach(p => send(p, qMsg(p)));
+  renderQuestion();
+  clearTimeout(H.endT); H.endT = setTimeout(endRound, SECS * 1000 + 300);
+}
+function onAnswer(p, m) {
+  if (H.phase !== "question" || !p.online || isDone(p)) return;
+  const mode = H.settings.mode, it = H.q.item; let ok = false;
+  if (mode === "choice") { const i = m.i | 0; if (i < 0 || i > 3) return; p.choice = i; ok = H.q.options[i] === it.name; }
+  else { if (++p.tries > 12) return; ok = matches(it, m.text); }
+  if (ok) { const f = Math.max(0, 1 - (Date.now() - H.qStart) / (SECS * 1000)); p.got = true; p.pts = Math.max(100, Math.round(1000 * f)); }
+  send(p, { t: "ack", ok, done: isDone(p), choice: p.choice });
+  updateAnswered(); maybeEndRound();
+}
+function maybeEndRound() { if (H.phase === "question" && online().length && online().every(isDone)) { clearTimeout(H.endT); setTimeout(endRound, 600); } }
+function endRound() {
+  if (H.phase !== "question") return;
+  clearTimeout(H.endT); H.phase = "reveal";
+  H.players.forEach(p => { p.score += p.pts; });
+  online().forEach(p => send(p, revealMsg(p)));
+  renderReveal();
+  H.nextT = setTimeout(nextQuestion, REVEAL_MS);
+}
+function finish() {
+  H.phase = "final"; online().forEach(p => send(p, finalMsg(p))); renderFinal();
+}
+
+/* ---- TV views ---- */
+function topbar() { return `<div class="top"><span class="mark">Guess<i>.</i></span><span>Room ${H.code}</span><span>${esc(H.cat.name)}</span></div>`; }
+function renderQuestion() {
+  const q = H.q, typed = H.settings.mode === "type";
+  show(`<main class="tvq">${topbar()}<div class="body">
+    <aside>
+      <div class="count"><b>${pad2(H.qi + 1)}</b><span>/ ${pad2(H.deck.length)}</span></div>
+      ${typed ? `<p class="typed">Type your guess on your phone.<br><span class="red">Sooner is worth more.</span></p>`
+        : `<ol class="opts">${q.options.map((o, i) => `<li><span>${LETTERS[i]}</span>${esc(o)}</li>`).join("")}</ol>`}
+      <div class="spacer"></div>
+      <div class="status"><span class="tag">Answered</span><b id="ans">0/${online().length}</b></div>
+      <div class="timer"><i id="bar"></i></div>
+    </aside>
+    <div class="stage"><canvas id="cv" width="900" height="900"></canvas></div></div></main>`);
+  const cv = $("#cv"), bar = $("#bar"); let last = -1;
+  const loop = () => {
+    if (H.phase !== "question") return;
+    const f = Math.min(1, (Date.now() - H.qStart) / (SECS * 1000));
+    const st = Math.min(STAGES.length - 1, Math.floor(f * STAGES.length));
+    if (st !== last) { last = st; drawItem(cv, H.q.item, H.cat, STAGES[st]); }
+    bar.style.transform = `scaleX(${1 - f})`;
+    H.raf = requestAnimationFrame(loop);
+  };
+  cancelAnimationFrame(H.raf); loop();
+}
+function updateAnswered() { const a = $("#ans"); if (a && H.phase === "question") a.textContent = `${online().filter(isDone).length}/${online().length}`; }
+function rows(list, max, showPts) {
+  return list.map((p, i) => `<div class="row ${i === 0 && p.score > 0 ? "first" : ""}"><span class="n">${pad2(i + 1)}</span><span>${esc(p.name)}</span>
+    <div class="bar"><i style="width:${max ? Math.round(p.score / max * 100) : 0}%"></i></div><span class="sc">${p.score}${showPts ? "" : ""}</span></div>`).join("");
+}
+function renderReveal() {
+  cancelAnimationFrame(H.raf);
+  const b = board(), max = Math.max(1, ...b.map(p => p.score)), last = H.qi === H.deck.length - 1;
+  show(`<main class="tvq reveal">${topbar()}<div class="body">
+    <aside>
+      <div class="count"><b>${pad2(H.qi + 1)}</b><span>/ ${pad2(H.deck.length)}</span></div>
+      <div><span class="tag">It was</span><div class="big name">${esc(H.q.item.name)}<i class="red">.</i></div></div>
+      <div class="spacer"></div>
+      <button class="btn ${last ? "red" : ""}" data-act="hnext">${last ? "Final scores" : "Next"} <span>→</span></button>
+    </aside>
+    <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:2.4rem;min-height:0">
+      <div class="stage"><canvas id="cv" width="900" height="900"></canvas></div>
+      <div class="board" style="align-self:start;overflow:hidden">${b.map((p, i) => `<div class="row ${i === 0 && p.score > 0 ? "first" : ""}" style="grid-template-columns:2rem 1fr 5.5rem 4rem"><span class="n">${pad2(i + 1)}</span><span>${esc(p.name)}</span><span class="pts ${p.got ? "plus" : ""}">${p.got ? "+" + p.pts : "—"}</span><span class="sc">${p.score}</span></div>`).join("")}</div>
+    </div></div></main>`);
+  drawItem($("#cv"), H.q.item, H.cat, 0);
+}
+function renderFinal() {
+  cancelAnimationFrame(H.raf);
+  const b = board(), max = Math.max(1, ...b.map(p => p.score)), w = b[0];
+  const tie = b.length > 1 && b[1].score === w.score;
+  show(`<main class="final">${topbar()}<div class="body">
+    <div style="display:flex;flex-direction:column;justify-content:space-between;min-height:0">
+      <div><span class="tag">${tie ? "Tied at the top" : "Winner"}</span><div class="big win">${esc(w ? w.name : "")}<i class="red">.</i></div>
+        <p class="win-sub"><b>${w ? w.score : 0}</b> points over ${H.deck.length} rounds</p></div>
+      <div style="display:flex;gap:.8rem"><button class="btn red" data-act="hagain">Play again <span>→</span></button></div>
+    </div>
+    <div class="board" style="align-self:start">${rows(b, max)}</div></div></main>`);
+}
+
+/* ================= PLAYER (PHONE) ================= */
+const P = { peer: null, conn: null, code: "", name: "", pid: LS.get("guess.pid") || (Math.random().toString(36).slice(2) + Date.now().toString(36)), gotFirst: false, retry: 0, view: null, st: {}, tick: 0, closed: false };
+LS.set("guess.pid", P.pid);
+const banner = txt => { let b = document.getElementById("bn"); if (!txt) return b && b.remove(); if (!b) { b = document.createElement("div"); b.id = "bn"; b.className = "banner"; document.body.appendChild(b); } b.textContent = txt; };
+
+function startPlayer(code, name) {
+  setMode("phone"); P.code = code; P.name = name; P.gotFirst = false; P.closed = false;
+  show(`<main><div class="top"><span class="mark">Guess<i>.</i></span><span>${code}</span></div><div class="grow"><h2>Joining<span class="red">.</span></h2></div></main>`);
+  if (typeof Peer === "undefined") return show(`<main><p class="err">Couldn't load the connection library. Check your signal and reload.</p></main>`);
+  const peer = P.peer = new Peer();
+  peer.on("open", connect);
+  peer.on("error", err => {
+    if (err.type === "peer-unavailable") {
+      if (!P.gotFirst) { banner(""); landing(); setTimeout(() => { const e = $("#jerr"); if (e) e.textContent = "No room with that code. Check the TV."; }, 0); return; }
+      setTimeout(connect, 2000);
+    } else if (err.type === "network" || err.type === "server-error" || err.type === "socket-error") setTimeout(() => { try { peer.reconnect(); } catch {} }, 2000);
+  });
+  peer.on("disconnected", () => { try { peer.reconnect(); } catch {} });
+}
+function connect() {
+  if (P.closed) return;
+  const c = P.conn = P.peer.connect(PREFIX + P.code, { reliable: true });
+  c.on("open", () => { banner(""); c.send({ t: "hello", pid: P.pid, name: P.name }); });
+  c.on("data", onHost);
+  c.on("close", () => { if (P.closed) return; banner("Reconnecting…"); setTimeout(connect, 2000); });
+  c.on("error", () => {});
+}
+const psend = m => { try { P.conn && P.conn.open && P.conn.send(m); } catch {} };
+const phoneTop = (right = "") => `<div class="top"><span class="mark">Guess<i>.</i></span><span>${esc(P.name)}</span><span>${right || P.code}</span></div>`;
+
+function onHost(m) {
+  P.gotFirst = true; clearInterval(P.tick);
+  if (m.t === "lobby") return pLobby(m);
+  if (m.t === "loading") return show(`<main>${phoneTop()}<div class="grow"><h2>Get<br>ready<span class="red">.</span></h2><p class="tag">Loading pictures</p></div></main>`);
+  if (m.t === "q") return pQuestion(m);
+  if (m.t === "ack") return pAck(m);
+  if (m.t === "reveal") return pReveal(m);
+  if (m.t === "final") return pFinal(m);
+}
+function pLobby(m) {
+  P.st = m;
+  const s = m.settings;
+  show(`<main>${phoneTop()}<div class="grow">
+    <h2>${m.vip ? "You're<br>the host" : "You're<br>in"}<span class="red">.</span></h2>
+    <ul class="list">${m.players.map((n, i) => `<li><span>${pad2(i + 1)}</span>${esc(n)}${n === m.vipName ? "<em>Host</em>" : ""}</li>`).join("")}</ul>
+    ${m.vip ? `<div class="settings">
+      <span class="tag">Category</span><div class="cats">${m.cats.map(c => `<button class="chip ${c.id === s.cat ? "on" : ""}" data-act="pset" data-k="cat" data-v="${c.id}">${esc(c.name)}</button>`).join("")}</div>
+      <span class="tag">Rounds</span><div class="opts-row">${[5, 10, 15].map(n => `<button class="chip ${n === s.rounds ? "on" : ""}" data-act="pset" data-k="rounds" data-v="${n}">${n}</button>`).join("")}</div>
+      <span class="tag">Answers</span><div class="opts-row">${[["choice", "Pick from four"], ["type", "Type it"]].map(([k, l]) => `<button class="chip ${k === s.mode ? "on" : ""}" data-act="pset" data-k="mode" data-v="${k}">${l}</button>`).join("")}</div>
+      <button class="btn red" data-act="pstart">Start game <span>→</span></button></div>`
+      : `<p class="tag">Waiting for ${esc(m.vipName)} to start</p>`}
+  </div></main>`);
+}
+actions.pset = d => psend({ t: "settings", k: d.k, v: d.v });
+actions.pstart = () => psend({ t: "start" });
+actions.pnext = () => psend({ t: "next" });
+actions.pagain = () => psend({ t: "again" });
+
+function pQuestion(m) {
+  P.q = m; const t0 = Date.now() - (m.secs - m.left) * 1000;
+  const typed = m.mode === "type";
+  let body;
+  if (m.done) body = doneView(m);
+  else if (typed) body = `<form data-submit="ptype" style="display:flex;flex-direction:column;gap:.8rem" class="grow"><label class="field"><span class="tag">What is it?</span><input id="tx" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Type your guess"></label><button class="btn" type="submit">Guess <span>→</span></button><p class="toast" id="ts"></p></form>`;
+  else body = `<div class="choices">${m.options.map((o, i) => `<button class="choice" data-act="pick" data-i="${i}"><span>${LETTERS[i]}</span>${esc(o)}</button>`).join("")}</div>`;
+  show(`<main>${phoneTop(`${m.n} / ${m.total}`)}<div class="pbar"><i id="pb"></i></div>${body}</main>`);
+  const pb = $("#pb"); const upd = () => { const f = Math.max(0, 1 - (Date.now() - t0) / (m.secs * 1000)); if (pb) pb.style.transform = `scaleX(${f})`; };
+  upd(); P.tick = setInterval(upd, 100);
+  if (typed && !m.done) setTimeout(() => $("#tx")?.focus(), 50);
+}
+function doneView(m) {
+  return `<div class="grow"><h2>${m.got ? "Got it" : "Locked in"}<span class="red">.</span></h2><p class="tag">Waiting for everyone else</p></div>`;
+}
+actions.pick = d => {
+  const cs = root.querySelector(".choices"); if (!cs || cs.classList.contains("locked")) return;
+  cs.classList.add("locked"); cs.children[+d.i].classList.add("sel");
+  psend({ t: "answer", i: +d.i });
+};
+actions.ptype = () => {
+  const i = $("#tx"); const v = i.value.trim(); if (!v) return;
+  psend({ t: "answer", text: v }); i.value = ""; const ts = $("#ts"); if (ts) ts.textContent = "";
+};
+function pAck(m) {
+  if (m.done) { const q = P.q || {}; const wrap = root.querySelector("main"); const bar = wrap.querySelector(".pbar"); [...wrap.children].forEach(c => { if (c !== wrap.firstElementChild && c !== bar) c.remove(); }); wrap.insertAdjacentHTML("beforeend", doneView({ got: m.ok })); }
+  else { const ts = $("#ts"); if (ts) ts.textContent = "Not quite. Try again."; }
+}
+function pReveal(m) {
+  show(`<main>${phoneTop()}<div class="grow">
+    <span class="tag">${m.got ? "Correct" : "Not this time"}</span>
+    <div class="big res ${m.got ? "" : "red"}">${m.got ? "+" + m.pts : "0"}</div>
+    <p style="font-size:1.4rem;font-weight:700;letter-spacing:-.03em">It was ${esc(m.answer)}<span class="red">.</span></p>
+    <div style="flex:1"></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:.14em solid var(--ink);padding-top:.7rem"><span class="tag">Place ${m.rank} of ${m.of}</span><b style="font-size:2rem;letter-spacing:-.04em">${m.score}</b></div>
+    ${m.vip ? `<button class="btn ghost" data-act="pnext">${m.last ? "Final scores" : "Skip ahead"} <span>→</span></button>` : ""}
+  </div></main>`);
+}
+function pFinal(m) {
+  show(`<main>${phoneTop()}<div class="grow">
+    <span class="tag">Final</span><h2>${m.rank === 1 ? "You<br>won" : "Place<br>" + m.rank}<span class="red">.</span></h2>
+    <ul class="list">${m.board.map((p, i) => `<li><span>${pad2(i + 1)}</span>${esc(p.name)}<em style="color:var(--ink)">${p.score}</em></li>`).join("")}</ul>
+    ${m.vip ? `<button class="btn red" data-act="pagain">Play again <span>→</span></button>` : `<p class="tag">Waiting for the host</p>`}
+  </div></main>`);
+}
+
+/* ================= BOOT ================= */
+const qs = new URLSearchParams(location.search);
+if (qs.get("host") === "1") startHost();
+else if (joinParam && LS.get("guess.name")) { landing(); } // show the form prefilled; one tap to join
+else landing();
+})();

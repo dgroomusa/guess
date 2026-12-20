@@ -1,6 +1,7 @@
 :root{
   --paper:#F2F1ED; --ink:#0D0D0D; --red:#E3000F; --grey:#8C8C86; --line:#D6D5CF; --white:#fff;
   --font:"Helvetica Neue",Helvetica,"Inter",Arial,sans-serif;
+  --mono:"Geist Mono","JetBrains Mono","SF Mono",ui-monospace,Menlo,monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{font-size:16px}
@@ -138,3 +139,29 @@ b,strong{font-weight:700}
 body{transition:background .25s,color .25s}
 .theme{cursor:pointer;display:inline-flex;align-items:center;gap:.5em;font:inherit;font-size:.8em;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
 .theme i{width:.9em;height:.9em;border:.14em solid var(--ink);border-radius:50%;background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
+
+/* ---------- mono: every small label, number and control ---------- */
+.tag,.top > *,.chip,.foot .hint,.joinline small,.banner,.theme,
+.lobby .players li span,.lobby .players li em,.phone .list li span,.phone .list li em,
+.tvq .opts li span,.phone .choice span,.cluebox li span,.board .row .n,.board .row .pts,
+.count span,.tvq .status .tag,.btn span,.field .tag,.lobby .empty + *{
+  font-family:var(--mono);font-feature-settings:"zero" 1,"ss01" 1;font-variant-numeric:tabular-nums}
+.tag{font-size:.68em;letter-spacing:.06em;font-weight:500}
+.top > *{font-size:.72em;letter-spacing:.06em;font-weight:500}
+.top .mark{font-family:var(--font);font-size:1.5em;letter-spacing:-.05em;font-weight:700}
+.theme{font-size:.72em;letter-spacing:.06em;font-weight:500}
+.chip{font-weight:500;letter-spacing:.02em;font-size:.8em;text-transform:uppercase}
+.cats .chip{font-size:.68rem;padding:.75em .4em}
+.phone .settings .cats .chip{font-size:.78rem;padding:.9em .8em}
+.foot .hint{font-size:.72rem;letter-spacing:.06em;font-weight:500}
+.joinline small{font-size:.66rem;letter-spacing:.06em;font-weight:500}
+.banner{font-size:.72rem;letter-spacing:.06em;font-weight:500}
+.lobby .players li span,.phone .list li span,.board .row .n{font-weight:500;letter-spacing:0}
+.lobby .players li em,.phone .list li em{font-weight:500;letter-spacing:.06em}
+.tvq .opts li span,.phone .choice span,.cluebox li span{font-weight:500;letter-spacing:0}
+.count span{font-weight:500;letter-spacing:0;font-size:1.1rem}
+.board .row .pts{font-weight:500;letter-spacing:0;font-size:.75em}
+.btn span{font-weight:400}
+/* tiny index marks before labels, Swiss-grid style */
+.tag::before{content:"";display:inline-block;width:.5em;height:.5em;background:var(--red);margin-right:.6em;vertical-align:.05em;opacity:0}
+.col > .tag:first-child::before,.left .opts-row .tag::before,.right .joinline small::before{opacity:1}

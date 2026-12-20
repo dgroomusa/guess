@@ -210,3 +210,18 @@ body.tv,body.land{font-size:1rem}
 .lobby h1{font-size:8rem}
 .qrbox svg{width:13rem;height:13rem}
 .code{font-size:5rem}
+/* landing: fit in one screen at any 16:9 / 16:10 size */
+@media(min-width:861px){
+  .land main{row-gap:1.6rem;padding:1.6rem 2.4rem 1.8rem}
+  .land .copy{gap:1.6rem;justify-content:space-between}
+  .land .intro{gap:1.2rem}
+  .land h1{font-size:min(8.6rem,12vw)}
+  .land .lede{font-size:1.1rem}
+  .land .col{gap:.7rem;padding-top:.8rem}
+  .land .field{gap:.25rem}
+  .land .field input{padding:.6rem .9rem;font-size:1.15rem}
+  .land .btn{padding:.8rem 1.1rem}
+  .land .col .err:empty{display:none}
+  .land .art canvas{min-height:0}
+}
+.land main{overflow:auto}

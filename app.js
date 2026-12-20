@@ -74,7 +74,7 @@ let artRAF = 0;
 function startArt(cv) {
   cancelAnimationFrame(artRAF);
   if (!cv) return;
-  const COLS = 3, ROWS = 4, N = 96, HOLD = 1500, MORPH = 900, STEP = HOLD + MORPH, STAG = 70;
+  const COLS = 3, ROWS = 4, N = 96, HOLD = 1600, MORPH = 700, STEP = HOLD + MORPH, STAG = 70;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ang = Array.from({ length: N }, (_, k) => { const a = k / N * Math.PI * 2; return [Math.cos(a), Math.sin(a)]; });
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -103,7 +103,7 @@ function startArt(cv) {
       for (let n = 0; n < N; n++) { const [c, s] = ang[n], r = Math.min(Math.SQRT2, (1 - m) * a(c, s) + m * b(c, s)) * h; const px = cx + c * r, py = cy + s * r; n ? x.lineTo(px, py) : x.moveTo(px, py); }
       x.closePath(); x.fill(); x.restore();
     }
-    const ck = Math.floor(el / STEP) % ART.length;
+    const ck = (Math.floor(el / STEP) + (el % STEP > HOLD + MORPH / 2 ? 1 : 0)) % ART.length;
     if (cap && ck !== lastCap) { lastCap = ck; cap.textContent = ART[ck].name; }
     if (!reduce) artRAF = requestAnimationFrame(frame);
   };

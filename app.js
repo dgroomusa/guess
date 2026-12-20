@@ -251,7 +251,7 @@ const Sound = (() => {
       if (an && ctx.state === "running" && playing) {
         an.getByteFrequencyData(bins);
         for (let i = 1; i <= 6; i++) b += bins[i]; for (let i = 8; i < 72; i++) h += bins[i];
-        b = Math.min(1, b / 6 / 255 * 1.5); h = Math.min(1, h / 64 / 255 * 6);
+        b = Math.min(1, b / 6 / 255 * 1.5); h = Math.min(1, h / 64 / 255 * 4);
       }
       eB += (b - eB) * (b > eB ? 0.6 : 0.12); eH += (h - eH) * (h > eH ? 0.6 : 0.15); // quick attack, slow release
       return { bass: eB, hi: eH };

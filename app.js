@@ -35,7 +35,7 @@ const joinParam = (new URLSearchParams(location.search).get("join") || "").toUpp
 const urlJoin = () => (new URLSearchParams(location.search).get("join") || "").toUpperCase();
 const actions = {};
 actions.fs = () => toggleFS();
-actions.theme = (d, el) => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; LS.set("guess.theme", t); applyTheme(t); document.querySelectorAll(".theme").forEach(b => b.innerHTML = `<i></i>${t === "dark" ? "Light" : "Dark"}`); };
+actions.theme = (d, el) => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; LS.set("guess.theme", t); applyTheme(t); document.querySelectorAll(".theme:not(.fs)").forEach(b => b.innerHTML = `<i></i>${t === "dark" ? "Light" : "Dark"}`); window.dispatchEvent(new Event("themechange")); };
 root.addEventListener("click", e => {
   const t = e.target.closest("[data-act]");
   if (t && actions[t.dataset.act]) actions[t.dataset.act](t.dataset, t, e);
@@ -73,12 +73,13 @@ function startArt(cv) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cap = $("#artcap"); let t0 = performance.now(), lastCap = 0;
   const size = () => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d); };
-  size(); const ro = new ResizeObserver(() => requestAnimationFrame(size)); ro.observe(cv);
-  const frame = now => {
+  let frame;
+  size(); const ro = new ResizeObserver(() => requestAnimationFrame(() => { size(); if (reduce) frame(performance.now()); })); ro.observe(cv);
+  frame = now => {
     if (!cv.isConnected) { ro.disconnect(); return; }
     const x = cv.getContext("2d"), W = cv.width, H = cv.height, css = getComputedStyle(document.documentElement);
     const ink = css.getPropertyValue("--ink").trim() || "#0D0D0D", yel = css.getPropertyValue("--red").trim() || "#FFCC00";
-    const t = reduce ? 0 : now - t0;
+    const t = reduce ? 5200 : now - t0;
     const R = Math.min(W, H) * .47, cx = W / 2, cy = H / 2, c = R / Math.sqrt(N), dot = R * .0105;
     const drift = .0028 * Math.sin(t / 9000) + .0011 * Math.sin(t / 3700); // tiny change to the angle = big swirl at the edge
     const ang = GOLD + drift, spin = t / 26000;
@@ -101,6 +102,7 @@ function startArt(cv) {
     if (!reduce) artRAF = requestAnimationFrame(frame);
   };
   artRAF = requestAnimationFrame(frame);
+  if (reduce) { const redraw = () => cv.isConnected ? frame(performance.now()) : window.removeEventListener("themechange", redraw); window.addEventListener("themechange", redraw); }
 }
 const $ = s => root.querySelector(s);
 actions.host = () => startHost();

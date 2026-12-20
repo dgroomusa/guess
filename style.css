@@ -124,3 +124,11 @@ b,strong{font-weight:700}
 .phone .settings .cats{grid-template-columns:repeat(2,1fr)}
 .phone .settings .cats .chip{text-align:left;font-size:.9rem;padding:.7em .8em}
 .banner{position:fixed;left:0;right:0;top:0;background:var(--red);color:#fff;text-align:center;font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:.45rem;z-index:9}
+
+.stage.clues{container-type:normal;align-items:center;justify-content:flex-start}
+.cluebox{list-style:none;display:flex;flex-direction:column;gap:1.1rem;width:100%;max-width:46rem}
+.cluebox li{display:flex;gap:1.4rem;align-items:baseline;font-size:2.3rem;font-weight:700;letter-spacing:-.03em;line-height:1.12;border-top:1px solid var(--line);padding-top:.9rem;color:var(--grey)}
+.cluebox li.new{color:var(--ink);border-top:.14em solid var(--ink)}
+.cluebox li span{font-size:.45em;color:var(--red);min-width:1.6rem;letter-spacing:.06em}
+.stage.clues.small .cluebox li{font-size:1.25rem;color:var(--ink)}
+.lobby .cats{grid-template-columns:repeat(4,1fr)}

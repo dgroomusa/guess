@@ -64,9 +64,15 @@ function loadImage(src, ms = 7000) {
 }
 function baseCanvas(it, cat) {
   if (it._base) return it._base;
-  const S = 400, c = document.createElement("canvas"); c.width = c.height = S;
+  const photo = cat.type === "photo" || cat.type === "family";
+  const S = photo ? 960 : 400, c = document.createElement("canvas"); c.width = c.height = S;
   const x = c.getContext("2d"); x.fillStyle = cat.type === "flag" ? "#E4E3DD" : "#fff"; x.fillRect(0, 0, S, S);
-  if (cat.type === "emoji") {
+  if (photo) {
+    const iw = it.img.naturalWidth || 1, ih = it.img.naturalHeight || 1, m = Math.min(iw, ih);
+    const cx = iw * (it.fx ?? .5), cy = ih * (it.fy ?? .5);
+    const sx = Math.max(0, Math.min(iw - m, cx - m / 2)), sy = Math.max(0, Math.min(ih - m, cy - m / 2));
+    x.imageSmoothingQuality = "high"; x.drawImage(it.img, sx, sy, m, m, 0, 0, S, S);
+  } else if (cat.type === "emoji") {
     x.font = `${S * .62}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
     x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(it.emoji, S / 2, S / 2 + S * .04);
   } else {
@@ -75,6 +81,15 @@ function baseCanvas(it, cat) {
     x.imageSmoothingQuality = "high"; x.drawImage(it.img, (S - w) / 2, (S - h) / 2, w, h);
   }
   return (it._base = c);
+}
+function drawZoom(cv, it, cat, f) {
+  const x = cv.getContext("2d"), W = cv.width, b = baseCanvas(it, cat), S = b.width;
+  const z = Math.pow(7, 1 - Math.min(1, f / .85)), w = S / z;
+  const sx = Math.max(0, Math.min(S - w, S * (it.zx ?? .5) - w / 2)), sy = Math.max(0, Math.min(S - w, S * (it.zy ?? .5) - w / 2));
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(b, sx, sy, w, w, 0, 0, W, W);
+}
+function cluesHtml(it, n) {
+  return `<ol class="cluebox">${it.clues.slice(0, n).map((c, i) => `<li class="${i === n - 1 ? "new" : ""}"><span>${pad2(i + 1)}</span>${esc(c)}</li>`).join("")}</ol>`;
 }
 function drawItem(cv, it, cat, cells) {
   const x = cv.getContext("2d"), W = cv.width, base = baseCanvas(it, cat);
@@ -101,7 +116,7 @@ function matches(it, guess) {
 }
 
 /* ================= HOST (TV) ================= */
-const H = { code: "", peer: null, players: new Map(), phase: "lobby", settings: { cat: "logos", rounds: 10, mode: "choice" }, deck: [], qi: -1, q: null, qStart: 0, cat: null, endT: null, nextT: null, raf: 0 };
+const H = { family: [], code: "", peer: null, players: new Map(), phase: "lobby", settings: { cat: "logos", rounds: 10, mode: "choice" }, deck: [], qi: -1, q: null, qStart: 0, cat: null, endT: null, nextT: null, raf: 0 };
 const cat = () => CATS.find(c => c.id === H.settings.cat) || CATS[0];
 const vip = () => [...H.players.values()].find(p => p.online);
 const online = () => [...H.players.values()].filter(p => p.online);
@@ -128,7 +143,7 @@ function startHost() {
   });
 }
 const send = (p, m) => { try { p.conn && p.conn.open && p.conn.send(m); } catch {} };
-const lobbyMsg = p => ({ t: "lobby", vip: vip() === p, vipName: vip()?.name || "", players: online().map(x => x.name), settings: H.settings, cats: CATS.map(c => ({ id: c.id, name: c.name })) });
+const lobbyMsg = p => ({ t: "lobby", fam: H.family.length, vip: vip() === p, vipName: vip()?.name || "", players: online().map(x => x.name), settings: H.settings, cats: CATS.map(c => ({ id: c.id, name: c.name })) });
 function broadcastLobby() { online().forEach(p => send(p, lobbyMsg(p))); }
 function revealMsg(p) {
   const b = board(); return { t: "reveal", answer: H.q.item.name, got: p.got, pts: p.pts, score: p.score, rank: b.indexOf(p) + 1, of: b.length, last: H.qi === H.deck.length - 1, vip: vip() === p };
@@ -202,6 +217,7 @@ function renderLobby() {
         <div style="display:flex;flex-direction:column;gap:.9rem">
           <div class="opts-row"><span class="tag">Category</span></div>
           <div class="cats">${CATS.map(x => `<button class="chip ${x.id === s.cat ? "on" : ""}" data-act="hset" data-k="cat" data-v="${x.id}">${esc(x.name)}</button>`).join("")}</div>
+          ${s.cat === "family" ? `<div class="opts-row"><span class="tag">Photos</span><label class="chip" style="cursor:pointer">Choose photos<input type="file" id="fam" accept="image/*" multiple hidden></label><span class="tag">${H.family.length ? H.family.length + " ready" : "Name each file after who's in it, e.g. Grandma.jpg"}</span></div>` : ""}
           <div class="opts-row"><span class="tag">Rounds</span>${[5, 10, 15].map(n => `<button class="chip ${n === s.rounds ? "on" : ""}" data-act="hset" data-k="rounds" data-v="${n}">${n}</button>`).join("")}
             <span class="tag" style="margin-left:1.2rem">Answers</span>${[["choice", "Pick"], ["type", "Type"]].map(([k, l]) => `<button class="chip ${k === s.mode ? "on" : ""}" data-act="hset" data-k="mode" data-v="${k}">${l}</button>`).join("")}</div>
         </div>
@@ -213,24 +229,28 @@ function renderLobby() {
       </div>
     </div>
     <div class="foot"><span class="hint">${ps.length ? (v ? esc(v.name) + " can start from their phone" : "") : "Waiting for players"} · or press Enter</span>
-      <button class="btn red" data-act="hstart" ${ps.length ? "" : "disabled"}>Start · ${esc(c.name)} <span>→</span></button></div>
+      <button class="btn red" data-act="hstart" ${ps.length && (c.type !== "family" || H.family.length) ? "" : "disabled"}>Start · ${esc(c.name)} <span>→</span></button></div>
   </main>`);
 }
 
 async function beginGame() {
   if (!online().length) return;
+  if (cat().type === "family" && !H.family.length) return;
   H.phase = "loading"; broadcastAll({ t: "loading" });
   const c = H.cat = cat();
   show(`<main class="tvq"><div class="top"><span class="mark">Guess<i>.</i></span><span>Room ${H.code}</span><span>${esc(c.name)}</span></div><div class="loading"><span class="tag">Getting pictures ready</span><div class="big">…</div></div></main>`);
+  if (c.type === "family") c.items = H.family;
   let pool = shuffle(c.items);
   const seen = new Set(); pool = pool.filter(i => !seen.has(i.name) && seen.add(i.name));
   const cand = pool.slice(0, Math.min(pool.length, H.settings.rounds * 2 + 4));
   const loaded = await Promise.all(cand.map(async it => {
-    if (c.type === "emoji") return it;
-    const img = await loadImage(itemSrc(c, it)); if (!img) return null; it.img = img; return it;
+    if (c.type === "emoji" || c.type === "clues") return it;
+    let srcs = c.type === "family" ? [it.src] : c.type === "photo" ? (it.src ? [it.src] : await wikiSrc(it.page)) : [itemSrc(c, it)];
+    for (const u of srcs) { const img = await loadImage(u, 9000); if (img) { it.img = img; it._base = null; return it; } }
+    return null;
   }));
   const good = loaded.filter(Boolean).slice(0, H.settings.rounds);
-  if (good.length < 3) { show(`<main><p class="err">Couldn't load pictures for this category (${good.length} found). Check the internet connection, then reload.</p></main>`); return; }
+  if (good.length < (c.type === "family" ? 1 : 3)) { show(`<main><p class="err">Couldn't load pictures for this category (${good.length} found). Check the internet connection, then reload.</p></main>`); return; }
   const names = [...new Set(c.items.map(i => i.name))];
   H.deck = good.map(item => ({ item, options: shuffle([item.name, ...shuffle(names.filter(n => n !== item.name)).slice(0, 3)]) }));
   H.players.forEach(p => { p.score = 0; p.pts = 0; });
@@ -276,6 +296,12 @@ function finish() {
   H.phase = "final"; online().forEach(p => send(p, finalMsg(p))); renderFinal();
 }
 
+const famName = f => (f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s*\(\d+\)$/, "").replace(/\s*\d+$/, "").trim()) || "Photo";
+root.addEventListener("change", e => {
+  if (e.target.id !== "fam") return;
+  H.family = [...e.target.files].filter(f => f.type.startsWith("image/")).slice(0, 60).map(f => ({ name: famName(f), alt: [], src: URL.createObjectURL(f) }));
+  broadcastLobby(); renderLobby();
+});
 /* ---- TV views ---- */
 function topbar() { return `<div class="top"><span class="mark">Guess<i>.</i></span><span>Room ${H.code}</span><span>${esc(H.cat.name)}</span></div>`; }
 function renderQuestion() {
@@ -289,13 +315,15 @@ function renderQuestion() {
       <div class="status"><span class="tag">Answered</span><b id="ans">0/${online().length}</b></div>
       <div class="timer"><i id="bar"></i></div>
     </aside>
-    <div class="stage"><canvas id="cv" width="900" height="900"></canvas></div></div></main>`);
-  const cv = $("#cv"), bar = $("#bar"); let last = -1;
+    ${H.cat.type === "clues" ? `<div class="stage clues" id="cl"></div>` : `<div class="stage"><canvas id="cv" width="900" height="900"></canvas></div>`}</div></main>`);
+  const cv = $("#cv"), cl = $("#cl"), bar = $("#bar"), t = H.cat.type; let last = -1;
   const loop = () => {
     if (H.phase !== "question") return;
     const f = Math.min(1, (Date.now() - H.qStart) / (SECS * 1000));
-    const st = Math.min(STAGES.length - 1, Math.floor(f * STAGES.length));
-    if (st !== last) { last = st; drawItem(cv, H.q.item, H.cat, STAGES[st]); }
+    if (t === "clues") { const n = Math.min(5, Math.floor(f * 5) + 1); if (n !== last) { last = n; cl.innerHTML = cluesHtml(H.q.item, n); } }
+    else if (t === "photo" || t === "family") drawZoom(cv, H.q.item, H.cat, f);
+    else { const st = Math.min(STAGES.length - 1, Math.floor(f * STAGES.length));
+      if (st !== last) { last = st; drawItem(cv, H.q.item, H.cat, STAGES[st]); } }
     bar.style.transform = `scaleX(${1 - f})`;
     H.raf = requestAnimationFrame(loop);
   };
@@ -313,14 +341,15 @@ function renderReveal() {
     <aside>
       <div class="count"><b>${pad2(H.qi + 1)}</b><span>/ ${pad2(H.deck.length)}</span></div>
       <div><span class="tag">It was</span><div class="big name">${esc(H.q.item.name)}<i class="red">.</i></div></div>
+      ${H.cat.type === "photo" ? `<p class="tag">Photo · Wikimedia Commons</p>` : ""}
       <div class="spacer"></div>
       <button class="btn ${last ? "red" : ""}" data-act="hnext">${last ? "Final scores" : "Next"} <span>→</span></button>
     </aside>
     <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:2.4rem;min-height:0">
-      <div class="stage"><canvas id="cv" width="900" height="900"></canvas></div>
+      ${H.cat.type === "clues" ? `<div class="stage clues small">${cluesHtml(H.q.item, 5)}</div>` : `<div class="stage"><canvas id="cv" width="900" height="900"></canvas></div>`}
       <div class="board" style="align-self:start;overflow:hidden">${b.map((p, i) => `<div class="row ${i === 0 && p.score > 0 ? "first" : ""}" style="grid-template-columns:2rem 1fr 5.5rem 4rem"><span class="n">${pad2(i + 1)}</span><span>${esc(p.name)}</span><span class="pts ${p.got ? "plus" : ""}">${p.got ? "+" + p.pts : "—"}</span><span class="sc">${p.score}</span></div>`).join("")}</div>
     </div></div></main>`);
-  drawItem($("#cv"), H.q.item, H.cat, 0);
+  if ($("#cv")) drawItem($("#cv"), H.q.item, H.cat, 0);
 }
 function renderFinal() {
   cancelAnimationFrame(H.raf);
@@ -384,7 +413,8 @@ function pLobby(m) {
       <span class="tag">Category</span><div class="cats">${m.cats.map(c => `<button class="chip ${c.id === s.cat ? "on" : ""}" data-act="pset" data-k="cat" data-v="${c.id}">${esc(c.name)}</button>`).join("")}</div>
       <span class="tag">Rounds</span><div class="opts-row">${[5, 10, 15].map(n => `<button class="chip ${n === s.rounds ? "on" : ""}" data-act="pset" data-k="rounds" data-v="${n}">${n}</button>`).join("")}</div>
       <span class="tag">Answers</span><div class="opts-row">${[["choice", "Pick from four"], ["type", "Type it"]].map(([k, l]) => `<button class="chip ${k === s.mode ? "on" : ""}" data-act="pset" data-k="mode" data-v="${k}">${l}</button>`).join("")}</div>
-      <button class="btn red" data-act="pstart">Start game <span>→</span></button></div>`
+      ${s.cat === "family" ? `<p class="tag">${m.fam ? m.fam + " photos ready on the TV" : "Pick the photos on the TV first"}</p>` : ""}
+      <button class="btn red" data-act="pstart" ${s.cat === "family" && !m.fam ? "disabled" : ""}>Start game <span>→</span></button></div>`
       : `<p class="tag">Waiting for ${esc(m.vipName)} to start</p>`}
   </div></main>`);
 }

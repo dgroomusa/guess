@@ -35,16 +35,79 @@ function landing() {
   setMode("land");
   show(`<main>
     <div class="top"><span class="mark">Guess<i>.</i></span><span>A family game</span>${themeBtn()}</div>
-    <h1 class="big">Name<br>it<i>.</i></h1>
-    <p class="lede">Logos, landmarks, animals and riddles, revealed a little at a time. Guess early, score more. One screen, everyone's phone.</p>
-    <div class="cols">
-      <div class="col"><span class="tag">01 · Big screen</span><button class="btn red" data-act="host">Host on this screen <span>→</span></button><p class="tag">Open this page on the TV, then scan the QR code</p></div>
-      <form class="col" data-submit="joinForm"><span class="tag">02 · Phone</span>
-        <label class="field"><span class="tag">Room code</span><input class="code" id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(joinParam)}" placeholder="ABCD"></label>
-        <label class="field"><span class="tag">Your name</span><input id="jn" maxlength="12" autocomplete="off" value="${esc(LS.get("guess.name") || "")}" placeholder="Name"></label>
-        <button class="btn" type="submit">Join game <span>→</span></button><p class="err" id="jerr"></p></form>
-    </div></main>`);
+    <div class="copy">
+      <div class="intro"><h1 class="big">Name<br>it<i>.</i></h1>
+      <p class="lede">Logos, landmarks, animals and riddles, revealed a little at a time. Guess early, score more. One screen, everyone's phone.</p></div>
+      <div class="cols">
+        <div class="col"><span class="tag">01 · Big screen</span><button class="btn red" data-act="host">Host on this screen <span>→</span></button><p class="tag">Open this page on the TV, then scan the QR code</p></div>
+        <form class="col" data-submit="joinForm"><span class="tag">02 · Phone</span>
+          <label class="field"><span class="tag">Room code</span><input class="code" id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(joinParam)}" placeholder="ABCD"></label>
+          <label class="field"><span class="tag">Your name</span><input id="jn" maxlength="12" autocomplete="off" value="${esc(LS.get("guess.name") || "")}" placeholder="Name"></label>
+          <button class="btn" type="submit">Join game <span>→</span></button><p class="err" id="jerr"></p></form>
+      </div>
+    </div>
+    <figure class="art"><canvas id="art"></canvas><figcaption><span class="tag">Fig. 01</span><span class="tag" id="artcap">Square</span></figcaption></figure>
+  </main>`);
+  startArt($("#art"));
   if (joinParam) setTimeout(() => $("#jn")?.focus(), 50);
+}
+
+/* ---- landing animation: a grid of tiles morphing between shapes ----
+   Every shape is a radius function r(θ), so any shape can blend smoothly into any other. */
+const ART = (() => {
+  const se = p => (c, s) => 1 / Math.pow(Math.pow(Math.abs(c), p) + Math.pow(Math.abs(s), p), 1 / p); // superellipse
+  const rect = (a, b) => (c, s) => 1 / Math.max(Math.abs(c) / a || 0, Math.abs(s) / b || 0);
+  const union = (...fs) => (c, s) => Math.max(...fs.map(f => f(c, s)));
+  const zero = () => 0;
+  return [
+    { name: "Checker",  f: (i, j) => (i + j) % 2 ? zero : rect(1, 1) },
+    { name: "Diamond",  f: () => se(1) },
+    { name: "Circle",   f: () => (c, s) => .96 },
+    { name: "Cross",    f: () => union(rect(1, .34), rect(.34, 1)) },
+    { name: "Star",     f: () => se(.55) },
+    { name: "Pixel",    f: () => union(rect(.9, .34), rect(.66, .66), rect(.34, .9)) },
+    { name: "Stripe",   f: (i, j) => j % 2 ? rect(1, .5) : rect(.5, 1) },
+    { name: "Squircle", f: () => se(4.5) }
+  ];
+})();
+let artRAF = 0;
+function startArt(cv) {
+  cancelAnimationFrame(artRAF);
+  if (!cv) return;
+  const COLS = 3, ROWS = 4, N = 96, HOLD = 1500, MORPH = 900, STEP = HOLD + MORPH, STAG = 70;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ang = Array.from({ length: N }, (_, k) => { const a = k / N * Math.PI * 2; return [Math.cos(a), Math.sin(a)]; });
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const cap = $("#artcap"); let lastCap = -1, t0 = performance.now();
+  const size = () => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d); };
+  size(); const ro = new ResizeObserver(size); ro.observe(cv);
+  const frame = now => {
+    if (!cv.isConnected) { ro.disconnect(); return; }
+    const x = cv.getContext("2d"), W = cv.width, H = cv.height, css = getComputedStyle(document.documentElement);
+    const red = css.getPropertyValue("--red").trim() || "#E3000F", line = css.getPropertyValue("--line").trim() || "#ddd";
+    const cell = Math.min(W / COLS, H / ROWS), ox = W - cell * COLS, oy = (H - cell * ROWS) / 2, h = cell / 2;
+    x.clearRect(0, 0, W, H);
+    // hairline grid, Swiss-style
+    x.strokeStyle = line; x.lineWidth = Math.max(1, cell / 300);
+    for (let i = 0; i <= COLS; i++) { x.beginPath(); x.moveTo(ox + i * cell, oy); x.lineTo(ox + i * cell, oy + ROWS * cell); x.stroke(); }
+    for (let j = 0; j <= ROWS; j++) { x.beginPath(); x.moveTo(ox, oy + j * cell); x.lineTo(ox + COLS * cell, oy + j * cell); x.stroke(); }
+    const el = reduce ? 0 : now - t0;
+    x.fillStyle = red;
+    for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+      const lt = Math.max(0, el - (i + j) * STAG), k = Math.floor(lt / STEP), ph = lt % STEP;
+      const a = ART[k % ART.length].f(i, j), b = ART[(k + 1) % ART.length].f(i, j);
+      const m = ph < HOLD ? 0 : ease((ph - HOLD) / MORPH);
+      const cx = ox + i * cell + h, cy = oy + j * cell + h;
+      x.save(); x.beginPath(); x.rect(ox + i * cell, oy + j * cell, cell, cell); x.clip();
+      x.beginPath();
+      for (let n = 0; n < N; n++) { const [c, s] = ang[n], r = Math.min(Math.SQRT2, (1 - m) * a(c, s) + m * b(c, s)) * h; const px = cx + c * r, py = cy + s * r; n ? x.lineTo(px, py) : x.moveTo(px, py); }
+      x.closePath(); x.fill(); x.restore();
+    }
+    const ck = Math.floor(el / STEP) % ART.length;
+    if (cap && ck !== lastCap) { lastCap = ck; cap.textContent = ART[ck].name; }
+    if (!reduce) artRAF = requestAnimationFrame(frame);
+  };
+  artRAF = requestAnimationFrame(frame);
 }
 const $ = s => root.querySelector(s);
 actions.host = () => startHost();

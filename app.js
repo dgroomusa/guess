@@ -36,7 +36,7 @@ function landing() {
   show(`<main>
     <div class="top"><span class="mark">Guess<i>.</i></span><span>A family game</span>${themeBtn()}</div>
     <h1 class="big">Name<br>it<i>.</i></h1>
-    <p class="lede">Logos, flags and emoji appear as a blur and sharpen by the second. Guess early, score more. One screen, everyone's phone.</p>
+    <p class="lede">Logos, landmarks, animals and riddles, revealed a little at a time. Guess early, score more. One screen, everyone's phone.</p>
     <div class="cols">
       <div class="col"><span class="tag">01 · Big screen</span><button class="btn red" data-act="host">Host on this screen <span>→</span></button><p class="tag">Open this page on the TV, then scan the QR code</p></div>
       <form class="col" data-submit="joinForm"><span class="tag">02 · Phone</span>

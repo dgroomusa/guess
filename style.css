@@ -163,5 +163,4 @@ body{transition:background .25s,color .25s}
 .board .row .pts{font-weight:500;letter-spacing:0;font-size:.75em}
 .btn span{font-weight:400}
 /* tiny index marks before labels, Swiss-grid style */
-.tag::before{content:"";display:inline-block;width:.5em;height:.5em;background:var(--red);margin-right:.6em;vertical-align:.05em;opacity:0}
-.col > .tag:first-child::before,.left .opts-row .tag::before,.right .joinline small::before{opacity:1}
+.col > .tag:first-child::before,.left .opts-row .tag::before,.right .joinline small::before{content:"";display:inline-block;width:.5em;height:.5em;background:var(--red);margin-right:.6em;vertical-align:.05em}

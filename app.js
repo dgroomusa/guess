@@ -14,7 +14,7 @@ const LETTERS = ["A", "B", "C", "D"];
 const STAGES = [4, 6, 8, 11, 15, 21, 30, 44, 70, 0]; // cells across; 0 = full resolution
 const SECS = 20, REVEAL_MS = 7000;
 
-function setMode(cls) { document.body.className = cls; }
+function setMode(cls) { document.body.className = cls; document.documentElement.className = "m-" + cls; }
 const darkPref = () => LS.get("guess.theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 function applyTheme(t) { document.documentElement.dataset.theme = t; document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "dark" ? "#0E0E0D" : "#F2F1ED"); }
 applyTheme(darkPref());

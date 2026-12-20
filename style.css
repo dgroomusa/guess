@@ -199,3 +199,14 @@ button.mark:hover i{display:inline-block;transform:translateX(.08em)}
 .top .tools{display:inline-flex;gap:1.6em;align-items:baseline}
 .top .tools > *{font-size:1em}
 .theme.fs::before{content:"⤢";font-family:var(--font);margin-right:.1em}
+
+/* ---------- scale the big-screen layouts with the window, so they fit a TV, a Mac or a short browser window ---------- */
+html.m-tv{font-size:clamp(11px,min(1.12vw,1.98vh),40px)}
+@media(min-width:861px){html.m-land{font-size:clamp(12px,min(1.12vw,1.95vh),34px)}}
+body.tv,body.land{font-size:1rem}
+.land main,.tv main{min-height:100vh;height:100vh;height:100dvh;overflow:hidden}
+@media(max-width:860px){.land main{height:auto;overflow:visible}}
+.land h1{font-size:min(10.5rem,13vw)}
+.lobby h1{font-size:8rem}
+.qrbox svg{width:13rem;height:13rem}
+.code{font-size:5rem}

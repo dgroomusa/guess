@@ -206,7 +206,7 @@ function matches(it, guess) {
    screen, fades out at the end. Browsers only allow sound after a tap, so the context is
    unlocked by the first click or key press on the TV. */
 const Sound = (() => {
-  let ctx = null, master = null, nbuf = null, an = null, bins = null, eB = 0, eH = 0, timer = 0, playing = false, step = 0, next = 0, on = LS.get("guess.sound") !== "off";
+  let ctx = null, master = null, nbuf = null, an = null, bins = null, eB = 0, eH = 0, pB = 0.05, pH = 0.03, timer = 0, playing = false, step = 0, next = 0, on = LS.get("guess.sound") !== "off";
   const BASS = [110, 87.31, 130.81, 98];
   const ARP = [[440, 523.25, 659.25], [349.23, 440, 523.25], [523.25, 659.25, 783.99], [392, 493.88, 587.33]];
   const PAT = [0, -1, 1, 2, 1, -1, 2, 1];
@@ -299,7 +299,8 @@ const Sound = (() => {
       if (an && ctx.state === "running" && playing) {
         an.getByteFrequencyData(bins);
         for (let i = 1; i <= 6; i++) b += bins[i]; for (let i = 8; i < 72; i++) h += bins[i];
-        b = Math.min(1, b / 6 / 255 * 1.5); h = Math.min(1, h / 64 / 255 * 4);
+        b /= 6 * 255; h /= 64 * 255; pB = Math.max(b, pB * 0.997, 0.05); pH = Math.max(h, pH * 0.997, 0.03); // auto-level: react to the beat, not the loudness
+        b = Math.min(1, Math.max(0, (b / pB - 0.35) / 0.65)); h = Math.min(1, Math.max(0, (h / pH - 0.3) / 0.7));
       }
       eB += (b - eB) * (b > eB ? 0.6 : 0.12); eH += (h - eH) * (h > eH ? 0.6 : 0.15); // quick attack, slow release
       return { bass: eB, hi: eH };

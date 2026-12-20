@@ -211,7 +211,8 @@ const Sound = (() => {
   function ensure() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-      ctx = new AC(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = 0;
+      const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination); // keeps the louder mix from clipping
     }
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
     return ctx;
@@ -227,9 +228,9 @@ const Sound = (() => {
     if (!next || next < ctx.currentTime - 0.2) next = ctx.currentTime + 0.05; // tab was throttled: don't play catch-up
     while (next < ctx.currentTime + 0.7) {
       const bar = (step >> 3) % 4, i = step & 7;
-      if (i === 0 || i === 4) tone("triangle", BASS[bar] * (i === 4 ? 2 : 1), next, i === 0 ? 1.1 : 0.5, i === 0 ? 0.34 : 0.16, 500);
-      const n = PAT[i]; if (n >= 0) tone("triangle", ARP[bar][n], next, 0.45, 0.13, 2600);
-      if (i === 2 || i === 6) tone("sine", 1760, next, 0.05, 0.025, 4000); // soft tick
+      if (i === 0 || i === 4) { const f = BASS[bar] * (i === 4 ? 2 : 1), d = i === 0 ? 1.1 : 0.5; tone("triangle", f, next, d, i === 0 ? 0.5 : 0.28, 900); tone("sine", f * 2, next, d * .7, 0.22, 1800); } // octave up so small speakers carry it
+      const n = PAT[i]; if (n >= 0) tone("triangle", ARP[bar][n], next, 0.5, 0.3, 3200);
+      if (i === 2 || i === 6) tone("sine", 1760, next, 0.05, 0.05, 4000); // soft tick
       next += S; step++;
     }
   }
@@ -238,10 +239,10 @@ const Sound = (() => {
     get on() { return on; },
     unlock() { if (on) ensure(); },
     play() { // start (or resume) the loop at full level
-      if (!on || !ensure()) return; playing = true; level(0.55);
+      if (!on || !ensure()) return; playing = true; level(1);
       if (!timer) timer = setInterval(schedule, 120); schedule();
     },
-    duck(d) { if (playing) level(d ? 0.18 : 0.55); },
+    duck(d) { if (playing) level(d ? 0.3 : 1); },
     stop() { // fade out, then stop the scheduler
       if (!playing) return; playing = false; level(0);
       setTimeout(() => { if (!playing) { clearInterval(timer); timer = 0; next = 0; } }, 1200);

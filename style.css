@@ -228,6 +228,6 @@ body.tv,body.land{font-size:1rem}
 .stage img.revimg{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border:.14em solid var(--ink)}
 
 @media(max-width:860px){
-  .land .art canvas{height:46vh;height:46svh}
+  .land .art canvas{flex:none;height:46vh;height:46svh}
   .land .top > span:nth-child(2),.top .fs{display:none}
 }

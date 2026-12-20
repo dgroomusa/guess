@@ -271,8 +271,10 @@ actions.hnext = () => { if (H.phase === "reveal") { clearTimeout(H.nextT); nextQ
 actions.hagain = () => toLobby();
 document.addEventListener("keydown", e => {
   if ((e.key === "d" || e.key === "D") && e.target.tagName !== "INPUT") return actions.theme();
-  if (!H.peer || e.key !== "Enter") return;
-  if (H.phase === "lobby") beginGame(); else if (H.phase === "reveal") actions.hnext(); else if (H.phase === "final") toLobby();
+  if (e.key !== "Enter" || e.target.tagName === "INPUT" || e.target.tagName === "BUTTON") return;
+  if (document.body.classList.contains("land")) return startHost();
+  if (!H.peer) return;
+  if (H.phase === "lobby") { if (!online().length) return flashHint("Scan the code first · at least one phone needs to join"); beginGame(); } else if (H.phase === "reveal") actions.hnext(); else if (H.phase === "final") toLobby();
 });
 
 function renderLobby() {
@@ -374,6 +376,11 @@ root.addEventListener("change", e => {
   H.family = [...e.target.files].filter(f => f.type.startsWith("image/")).slice(0, 60).map(f => ({ name: famName(f), alt: [], src: URL.createObjectURL(f) }));
   broadcastLobby(); renderLobby();
 });
+function flashHint(txt) {
+  const h = document.querySelector(".foot .hint"); if (!h) return;
+  const old = h.textContent; h.textContent = txt; h.style.color = "var(--red-text)";
+  clearTimeout(flashHint.t); flashHint.t = setTimeout(() => { h.textContent = old; h.style.color = ""; }, 2600);
+}
 /* ---- TV views ---- */
 function topbar() { return `<div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${esc(H.cat.name)}</span>${themeBtn()}</div>`; }
 function renderQuestion() {

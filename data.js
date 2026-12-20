@@ -154,7 +154,7 @@ const THINGS = [
   P("Balloon",[],"I can be filled with helium or with your breath.","I go pop.","I float away if you let go.","I'm stretchy rubber.","You see lots of me at birthday parties."),
   P("Smartphone",["phone","cell phone","mobile phone","iphone"],"I'm more powerful than the computers that went to the Moon.","I need charging almost every day.","I have a camera, a clock and a map inside me.","I fit in your pocket.","You call, text and scroll on me."),
   P("Scissors",[],"I have two legs that only work together.","I have two blades joined in the middle.","You should never run with me.","I beat paper in a famous game.","You use me to cut paper."),
-  P("Ice Cube",["ice"],"I'm a solid but I'm only ever temporary.","I'm solid, yet I float in water.","If you leave me out, I disappear.","I live in the freezer in a tray.","I keep your drink cold."),
+  P("Ice Cube",["ice"],"I start as water and end as water.","I'm solid, yet I float in water.","If you leave me out, I disappear.","I live in the freezer in a tray.","I keep your drink cold."),
   P("Television",["tv","telly"],"I have a remote but I'm not an island.","I have channels but no water.","Families gather around me.","I have a screen.","You watch shows and movies on me."),
   P("Refrigerator",["fridge"],"I hum quietly all day and night.","My light goes off when you shut the door. Probably.","Kids' drawings get stuck on me with magnets.","I'm the coldest place in the kitchen except my freezer.","I keep your food cold."),
   P("Tree",[],"I have rings but no fingers.","I have bark but no bite.","I have a trunk but I'm not an elephant.","Birds build nests in me.","I have leaves and branches and can grow very tall."),

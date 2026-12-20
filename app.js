@@ -81,10 +81,11 @@ function startArt(cv) {
     if (!cv.isConnected) { ro.disconnect(); return; }
     const x = cv.getContext("2d"), W = cv.width, H = cv.height, css = getComputedStyle(document.documentElement);
     const ink = css.getPropertyValue("--ink").trim() || "#0D0D0D", yel = css.getPropertyValue("--red").trim() || "#FFCC00";
+    const E = Sound.energy(), pulse = reduce ? E.bass * .4 : E.bass; // Reduce Motion: gentler
     const t = 5200 + (now - t0) * (reduce ? .4 : 1); // Reduce Motion: same drift, slower and calmer
-    const R = Math.min(W, H) * .47, cx = W / 2, cy = H / 2, c = R / Math.sqrt(N), dot = R * .0105;
+    const R = Math.min(W, H) * .47 * (1 + pulse * .035), cx = W / 2, cy = H / 2, c = R / Math.sqrt(N), dot = R * .0105;
     const drift = .0028 * Math.sin(t / 9000) + .0011 * Math.sin(t / 3700); // tiny change to the angle = big swirl at the edge
-    const ang = GOLD + drift, spin = t / 26000;
+    const ang = GOLD + drift * (1 + pulse * 1.5), spin = t / 26000 + pulse * .02;
     x.clearRect(0, 0, W, H);
     const yellow = [];
     x.fillStyle = ink; x.beginPath();
@@ -92,8 +93,8 @@ function startArt(cv) {
       const r = c * Math.sqrt(n), th = n * ang + spin, px = cx + r * Math.cos(th), py = cy + r * Math.sin(th);
       const wave = Math.sin(r / R * 11 - t / 650), w2 = Math.sin(th * 3 + r / R * 4 - t / 1400);
       const k = .55 + .45 * wave * .5 + .25 * w2 * .5 + .35;           // size pulse
-      const s = dot * k * (.65 + .55 * r / R);                        // bigger toward the rim
-      if (wave > .86 && w2 > -.2) { yellow.push(px, py, s * 1.45); continue; }
+      const s = dot * k * (.65 + .55 * r / R) * (1 + pulse * 1.1 * (1 - r / R * .5));                        // bigger toward the rim
+      if (wave > .86 - E.hi * (reduce ? .25 : .5) - pulse * .1 && w2 > -.2) { yellow.push(px, py, s * 1.45); continue; }
       x.moveTo(px + s, py); x.arc(px, py, s, 0, 6.2832);
     }
     x.fill();
@@ -205,7 +206,7 @@ function matches(it, guess) {
    screen, fades out at the end. Browsers only allow sound after a tap, so the context is
    unlocked by the first click or key press on the TV. */
 const Sound = (() => {
-  let ctx = null, master = null, timer = 0, playing = false, step = 0, next = 0, on = LS.get("guess.sound") !== "off";
+  let ctx = null, master = null, an = null, bins = null, eB = 0, eH = 0, timer = 0, playing = false, step = 0, next = 0, on = LS.get("guess.sound") !== "off";
   const S = 60 / 92 / 2; // one eighth note at 92 bpm
   const BASS = [110, 87.31, 130.81, 98];
   const ARP = [[440, 523.25, 659.25], [349.23, 440, 523.25], [523.25, 659.25, 783.99], [392, 493.88, 587.33]];
@@ -217,6 +218,7 @@ const Sound = (() => {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !active()) return null;
       ctx = new AC(); master = ctx.createGain(); master.gain.value = 0;
       const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination); // keeps the louder mix from clipping
+      an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.6; comp.connect(an); bins = new Uint8Array(an.frequencyBinCount);
       ctx.onstatechange = refresh; level(want);
     }
     if (ctx.state !== "running") ctx.resume().catch(() => {});
@@ -243,6 +245,17 @@ const Sound = (() => {
   }
   const level = v => { want = v; if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.25); };
   const api = {
+    // Loudness of the music right now (0..1): bass drives the pulse, highs drive the sparkle. All zero when silent.
+    energy() {
+      let b = 0, h = 0;
+      if (an && ctx.state === "running" && playing) {
+        an.getByteFrequencyData(bins);
+        for (let i = 1; i <= 6; i++) b += bins[i]; for (let i = 8; i < 72; i++) h += bins[i];
+        b = Math.min(1, b / 6 / 255 * 1.5); h = Math.min(1, h / 64 / 255 * 6);
+      }
+      eB += (b - eB) * (b > eB ? 0.6 : 0.12); eH += (h - eH) * (h > eH ? 0.6 : 0.15); // quick attack, slow release
+      return { bass: eB, hi: eH };
+    },
     get on() { return on; },
     get blocked() { return on && playing && (!ctx || ctx.state !== "running"); },
     unlock() { if (on) { ensure(); setTimeout(refresh, 400); } },

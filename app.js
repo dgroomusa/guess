@@ -9,7 +9,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const pad2 = n => String(n).padStart(2, "0");
 const randCode = () => Array.from({ length: 4 }, () => ALPHA[Math.random() * ALPHA.length | 0]).join("");
 const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
-const lev = (a, b) => { const m = a.length, n = b.length; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
+const lev = (a, b) => { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) { d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)); if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1); } return d[m][n]; };
 const LETTERS = ["A", "B", "C", "D"];
 const STAGES = [4, 6, 8, 11, 15, 21, 30, 44, 70, 0]; // cells across; 0 = full resolution
 const SECS = 20, REVEAL_MS = 7000;
@@ -65,7 +65,7 @@ function loadImage(src, ms = 7000) {
 function baseCanvas(it, cat) {
   if (it._base) return it._base;
   const S = 400, c = document.createElement("canvas"); c.width = c.height = S;
-  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, S, S);
+  const x = c.getContext("2d"); x.fillStyle = cat.type === "flag" ? "#E4E3DD" : "#fff"; x.fillRect(0, 0, S, S);
   if (cat.type === "emoji") {
     x.font = `${S * .62}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
     x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(it.emoji, S / 2, S / 2 + S * .04);
@@ -78,7 +78,7 @@ function baseCanvas(it, cat) {
 }
 function drawItem(cv, it, cat, cells) {
   const x = cv.getContext("2d"), W = cv.width, base = baseCanvas(it, cat);
-  x.fillStyle = "#fff"; x.fillRect(0, 0, W, W);
+  x.fillStyle = cat.type === "flag" ? "#E4E3DD" : "#fff"; x.fillRect(0, 0, W, W);
   if (!cells) { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(base, 0, 0, W, W); return; }
   const s = document.createElement("canvas"); s.width = s.height = cells;
   const sx = s.getContext("2d"); sx.imageSmoothingEnabled = true; sx.imageSmoothingQuality = "high";

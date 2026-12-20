@@ -210,15 +210,19 @@ const Sound = (() => {
   const BASS = [110, 87.31, 130.81, 98];
   const ARP = [[440, 523.25, 659.25], [349.23, 440, 523.25], [523.25, 659.25, 783.99], [392, 493.88, 587.33]];
   const PAT = [0, -1, 1, 2, 1, -1, 2, 1];
+  let want = 0; // target volume while playing
+  const active = () => !navigator.userActivation || navigator.userActivation.hasBeenActive; // Chrome: no sound before the first tap or key press
   function ensure() {
     if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !active()) return null;
       ctx = new AC(); master = ctx.createGain(); master.gain.value = 0;
       const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination); // keeps the louder mix from clipping
+      ctx.onstatechange = refresh; level(want);
     }
-    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
     return ctx;
   }
+  const refresh = () => { try { window.dispatchEvent(new Event("soundstate")); } catch {} };
   function tone(type, f, t, dur, vol, lp) {
     const o = ctx.createOscillator(), g = ctx.createGain(), fl = ctx.createBiquadFilter();
     o.type = type; o.frequency.value = f; fl.type = "lowpass"; fl.frequency.value = lp;
@@ -226,6 +230,7 @@ const Sound = (() => {
     o.connect(fl); fl.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
   }
   function schedule() {
+    ensure(); // keeps trying to start or resume until the browser allows it
     if (!ctx || ctx.state !== "running") { next = 0; return; }
     if (!next || next < ctx.currentTime - 0.2) next = ctx.currentTime + 0.05; // tab was throttled: don't play catch-up
     while (next < ctx.currentTime + 0.7) {
@@ -236,12 +241,13 @@ const Sound = (() => {
       next += S; step++;
     }
   }
-  const level = v => { if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.25); };
+  const level = v => { want = v; if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.25); };
   const api = {
     get on() { return on; },
-    unlock() { if (on) ensure(); },
+    get blocked() { return on && playing && (!ctx || ctx.state !== "running"); },
+    unlock() { if (on) { ensure(); setTimeout(refresh, 400); } },
     play() { // start (or resume) the loop at full level
-      if (!on || !ensure()) return; playing = true; level(1);
+      if (!on) return; playing = true; level(1); ensure();
       if (!timer) timer = setInterval(schedule, 120); schedule();
     },
     duck(d) { if (playing) level(d ? 0.3 : 1); },
@@ -251,10 +257,11 @@ const Sound = (() => {
     },
     toggle() { on = !on; LS.set("guess.sound", on ? "on" : "off"); if (on) ensure(); else api.stop(); return on; },
   };
-  ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => api.unlock(), { passive: true }));
+  ["pointerdown", "pointerup", "click", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, () => api.unlock(), { passive: true, capture: true }));
   return api;
 })();
-const soundLabel = () => `Sound ${Sound.on ? "on" : "off"}`;
+const soundLabel = () => !Sound.on ? "Sound off" : Sound.blocked ? "Tap for sound" : "Sound on";
+window.addEventListener("soundstate", () => document.querySelectorAll(".snd").forEach(b => { b.lastChild.textContent = soundLabel(); }));
 const soundBtn = () => `<button class="theme snd ${Sound.on ? "" : "off"}" data-act="sound" type="button"><i></i>${soundLabel()}</button>`;
 actions.sound = () => {
   Sound.toggle();

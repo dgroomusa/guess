@@ -74,12 +74,12 @@ function startArt(cv) {
   const cap = $("#artcap"); let t0 = performance.now(), lastCap = 0;
   const size = () => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d); };
   let frame;
-  size(); const ro = new ResizeObserver(() => requestAnimationFrame(() => { size(); if (reduce) frame(performance.now()); })); ro.observe(cv);
+  size(); const ro = new ResizeObserver(() => requestAnimationFrame(size)); ro.observe(cv);
   frame = now => {
     if (!cv.isConnected) { ro.disconnect(); return; }
     const x = cv.getContext("2d"), W = cv.width, H = cv.height, css = getComputedStyle(document.documentElement);
     const ink = css.getPropertyValue("--ink").trim() || "#0D0D0D", yel = css.getPropertyValue("--red").trim() || "#FFCC00";
-    const t = reduce ? 5200 : now - t0;
+    const t = 5200 + (now - t0) * (reduce ? .4 : 1); // Reduce Motion: same drift, slower and calmer
     const R = Math.min(W, H) * .47, cx = W / 2, cy = H / 2, c = R / Math.sqrt(N), dot = R * .0105;
     const drift = .0028 * Math.sin(t / 9000) + .0011 * Math.sin(t / 3700); // tiny change to the angle = big swirl at the edge
     const ang = GOLD + drift, spin = t / 26000;
@@ -99,10 +99,9 @@ function startArt(cv) {
     for (let i = 0; i < yellow.length; i += 3) { x.moveTo(yellow[i] + yellow[i + 2], yellow[i + 1]); x.arc(yellow[i], yellow[i + 1], yellow[i + 2], 0, 6.2832); }
     x.fill();
     if (cap && now - lastCap > 120) { lastCap = now; cap.textContent = "θ " + (ang * 180 / Math.PI).toFixed(3) + "°"; }
-    if (!reduce) artRAF = requestAnimationFrame(frame);
+    artRAF = requestAnimationFrame(frame);
   };
   artRAF = requestAnimationFrame(frame);
-  if (reduce) { const redraw = () => cv.isConnected ? frame(performance.now()) : window.removeEventListener("themechange", redraw); window.addEventListener("themechange", redraw); }
 }
 const $ = s => root.querySelector(s);
 actions.host = () => startHost();

@@ -196,3 +196,6 @@ body{transition:background .25s,color .25s}
 
 button.mark{cursor:pointer;padding:0;text-align:left}
 button.mark:hover i{display:inline-block;transform:translateX(.08em)}
+.top .tools{display:inline-flex;gap:1.6em;align-items:baseline}
+.top .tools > *{font-size:1em}
+.theme.fs::before{content:"⤢";font-family:var(--font);margin-right:.1em}

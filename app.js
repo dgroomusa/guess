@@ -18,6 +18,15 @@ function setMode(cls) { document.body.className = cls; }
 const darkPref = () => LS.get("guess.theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 function applyTheme(t) { document.documentElement.dataset.theme = t; document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "dark" ? "#0E0E0D" : "#F2F1ED"); }
 applyTheme(darkPref());
+const fsOK = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const fsBtn = () => fsOK() ? `<button class="theme fs" data-act="fs" type="button">${isFS() ? "Exit full screen" : "Full screen"}</button>` : "";
+function toggleFS() {
+  const d = document, el = d.documentElement;
+  if (isFS()) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+}
+["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, () => document.querySelectorAll(".fs").forEach(b => b.textContent = isFS() ? "Exit full screen" : "Full screen")));
 const themeBtn = () => `<button class="theme" data-act="theme" type="button"><i></i>${document.documentElement.dataset.theme === "dark" ? "Light" : "Dark"}</button>`;
 function show(html) { root.innerHTML = html; }
 
@@ -25,6 +34,7 @@ function show(html) { root.innerHTML = html; }
 const joinParam = (new URLSearchParams(location.search).get("join") || "").toUpperCase();
 const urlJoin = () => (new URLSearchParams(location.search).get("join") || "").toUpperCase();
 const actions = {};
+actions.fs = () => toggleFS();
 actions.theme = (d, el) => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; LS.set("guess.theme", t); applyTheme(t); document.querySelectorAll(".theme").forEach(b => b.innerHTML = `<i></i>${t === "dark" ? "Light" : "Dark"}`); };
 root.addEventListener("click", e => {
   const t = e.target.closest("[data-act]");
@@ -35,7 +45,7 @@ root.addEventListener("submit", e => { e.preventDefault(); const f = e.target.cl
 function landing() {
   setMode("land");
   show(`<main>
-    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>A family game</span>${themeBtn()}</div>
+    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>A family game</span><span class="tools">${fsBtn()}${themeBtn()}</span></div>
     <div class="copy">
       <div class="intro"><h1 class="big">Name<br>it<i>.</i></h1>
       <p class="lede">Logos, landmarks, animals and riddles, revealed a little at a time. Guess early, score more. One screen, everyone's phone.</p></div>
@@ -271,6 +281,7 @@ actions.hnext = () => { if (H.phase === "reveal") { clearTimeout(H.nextT); nextQ
 actions.hagain = () => toLobby();
 document.addEventListener("keydown", e => {
   if ((e.key === "d" || e.key === "D") && e.target.tagName !== "INPUT") return actions.theme();
+  if ((e.key === "f" || e.key === "F") && e.target.tagName !== "INPUT" && fsOK() && !document.body.classList.contains("phone")) return toggleFS();
   if (e.key !== "Enter" || e.target.tagName === "INPUT" || e.target.tagName === "BUTTON") return;
   if (document.body.classList.contains("land")) return startHost();
   if (!H.peer) return;
@@ -282,7 +293,7 @@ function renderLobby() {
   const qr = qrcode(0, "M"); qr.addData(joinUrl()); qr.make();
   const ps = online(), c = cat(), s = H.settings, v = vip();
   show(`<main class="lobby">
-    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${ps.length} player${ps.length === 1 ? "" : "s"}</span>${themeBtn()}</div>
+    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${ps.length} player${ps.length === 1 ? "" : "s"}</span><span class="tools">${fsBtn()}${themeBtn()}</span></div>
     <div class="body">
       <div class="left">
         <div><h1 class="big">Join<br>in<i>.</i></h1>
@@ -382,7 +393,7 @@ function flashHint(txt) {
   clearTimeout(flashHint.t); flashHint.t = setTimeout(() => { h.textContent = old; h.style.color = ""; }, 2600);
 }
 /* ---- TV views ---- */
-function topbar() { return `<div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${esc(H.cat.name)}</span>${themeBtn()}</div>`; }
+function topbar() { return `<div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${esc(H.cat.name)}</span><span class="tools">${fsBtn()}${themeBtn()}</span></div>`; }
 function renderQuestion() {
   const q = H.q, typed = H.settings.mode === "type";
   show(`<main class="tvq">${topbar()}<div class="body">

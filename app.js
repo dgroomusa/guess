@@ -35,7 +35,7 @@ const joinParam = (new URLSearchParams(location.search).get("join") || "").toUpp
 const urlJoin = () => (new URLSearchParams(location.search).get("join") || "").toUpperCase();
 const actions = {};
 actions.fs = () => toggleFS();
-actions.theme = (d, el) => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; LS.set("guess.theme", t); applyTheme(t); document.querySelectorAll(".theme:not(.fs)").forEach(b => b.innerHTML = `<i></i>${t === "dark" ? "Light" : "Dark"}`); window.dispatchEvent(new Event("themechange")); };
+actions.theme = (d, el) => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; LS.set("guess.theme", t); applyTheme(t); document.querySelectorAll(".theme:not(.fs):not(.snd)").forEach(b => b.innerHTML = `<i></i>${t === "dark" ? "Light" : "Dark"}`); window.dispatchEvent(new Event("themechange")); };
 root.addEventListener("click", e => {
   const t = e.target.closest("[data-act]");
   if (t && actions[t.dataset.act]) actions[t.dataset.act](t.dataset, t, e);
@@ -197,6 +197,68 @@ function matches(it, guess) {
   return false;
 }
 
+/* ================= SOUND (TV only) =================
+   A quiet synthesized loop (Am–F–C–G, soft plucks over a slow bass) made with Web Audio,
+   so there is no audio file to load. Plays while a round is running, dips on the answer
+   screen, fades out at the end. Browsers only allow sound after a tap, so the context is
+   unlocked by the first click or key press on the TV. */
+const Sound = (() => {
+  let ctx = null, master = null, timer = 0, playing = false, step = 0, next = 0, on = LS.get("guess.sound") !== "off";
+  const S = 60 / 92 / 2; // one eighth note at 92 bpm
+  const BASS = [110, 87.31, 130.81, 98];
+  const ARP = [[440, 523.25, 659.25], [349.23, 440, 523.25], [523.25, 659.25, 783.99], [392, 493.88, 587.33]];
+  const PAT = [0, -1, 1, 2, 1, -1, 2, 1];
+  function ensure() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    return ctx;
+  }
+  function tone(type, f, t, dur, vol, lp) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), fl = ctx.createBiquadFilter();
+    o.type = type; o.frequency.value = f; fl.type = "lowpass"; fl.frequency.value = lp;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(fl); fl.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function schedule() {
+    if (!ctx || ctx.state !== "running") { next = 0; return; }
+    if (!next || next < ctx.currentTime - 0.2) next = ctx.currentTime + 0.05; // tab was throttled: don't play catch-up
+    while (next < ctx.currentTime + 0.7) {
+      const bar = (step >> 3) % 4, i = step & 7;
+      if (i === 0 || i === 4) tone("triangle", BASS[bar] * (i === 4 ? 2 : 1), next, i === 0 ? 1.1 : 0.5, i === 0 ? 0.34 : 0.16, 500);
+      const n = PAT[i]; if (n >= 0) tone("triangle", ARP[bar][n], next, 0.45, 0.13, 2600);
+      if (i === 2 || i === 6) tone("sine", 1760, next, 0.05, 0.025, 4000); // soft tick
+      next += S; step++;
+    }
+  }
+  const level = v => { if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.25); };
+  const api = {
+    get on() { return on; },
+    unlock() { if (on) ensure(); },
+    play() { // start (or resume) the loop at full level
+      if (!on || !ensure()) return; playing = true; level(0.55);
+      if (!timer) timer = setInterval(schedule, 120); schedule();
+    },
+    duck(d) { if (playing) level(d ? 0.18 : 0.55); },
+    stop() { // fade out, then stop the scheduler
+      if (!playing) return; playing = false; level(0);
+      setTimeout(() => { if (!playing) { clearInterval(timer); timer = 0; next = 0; } }, 1200);
+    },
+    toggle() { on = !on; LS.set("guess.sound", on ? "on" : "off"); if (on) ensure(); else api.stop(); return on; },
+  };
+  ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => api.unlock(), { passive: true }));
+  return api;
+})();
+const soundLabel = () => `Sound ${Sound.on ? "on" : "off"}`;
+const soundBtn = () => `<button class="theme snd ${Sound.on ? "" : "off"}" data-act="sound" type="button"><i></i>${soundLabel()}</button>`;
+actions.sound = () => {
+  Sound.toggle();
+  document.querySelectorAll(".snd").forEach(b => { b.lastChild.textContent = soundLabel(); b.classList.toggle("off", !Sound.on); });
+  if (Sound.on && (H.phase === "question" || H.phase === "reveal") && H.peer) { Sound.play(); Sound.duck(H.phase === "reveal"); }
+};
+
 /* ================= HOST (TV) ================= */
 const H = { family: [], code: "", peer: null, players: new Map(), phase: "lobby", settings: { cat: "logos", rounds: 10, mode: "choice" }, deck: [], qi: -1, q: null, qStart: 0, cat: null, endT: null, nextT: null, raf: 0 };
 const cat = () => CATS.find(c => c.id === H.settings.cat) || CATS[0];
@@ -282,6 +344,7 @@ actions.hnext = () => { if (H.phase === "reveal") { clearTimeout(H.nextT); nextQ
 actions.hagain = () => toLobby();
 document.addEventListener("keydown", e => {
   if ((e.key === "d" || e.key === "D") && e.target.tagName !== "INPUT") return actions.theme();
+  if ((e.key === "m" || e.key === "M") && e.target.tagName !== "INPUT" && H.peer) return actions.sound();
   if ((e.key === "f" || e.key === "F") && e.target.tagName !== "INPUT" && fsOK() && !document.body.classList.contains("phone")) return toggleFS();
   if (e.key !== "Enter" || e.target.tagName === "INPUT" || e.target.tagName === "BUTTON") return;
   if (document.body.classList.contains("land")) return startHost();
@@ -294,7 +357,7 @@ function renderLobby() {
   const qr = qrcode(0, "M"); qr.addData(joinUrl()); qr.make();
   const ps = online(), c = cat(), s = H.settings, v = vip();
   show(`<main class="lobby">
-    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${ps.length} player${ps.length === 1 ? "" : "s"}</span><span class="tools">${fsBtn()}${themeBtn()}</span></div>
+    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${ps.length} player${ps.length === 1 ? "" : "s"}</span><span class="tools">${soundBtn()}${fsBtn()}${themeBtn()}</span></div>
     <div class="body">
       <div class="left">
         <div><h1 class="big">Join<br>in<i>.</i></h1>
@@ -343,7 +406,7 @@ async function beginGame() {
   H.qi = -1; nextQuestion();
 }
 function toLobby() {
-  clearTimeout(H.endT); clearTimeout(H.nextT);
+  clearTimeout(H.endT); clearTimeout(H.nextT); Sound.stop();
   H.phase = "lobby"; H.players.forEach(p => { p.score = 0; });
   broadcastLobby(); renderLobby();
 }
@@ -354,7 +417,7 @@ function nextQuestion() {
   clearTimeout(H.nextT);
   H.qi++;
   if (H.qi >= H.deck.length) return finish();
-  H.q = H.deck[H.qi]; H.phase = "question"; H.qStart = Date.now();
+  H.q = H.deck[H.qi]; H.phase = "question"; H.qStart = Date.now(); Sound.play(); Sound.duck(false);
   H.players.forEach(p => { p.got = false; p.pts = 0; p.tries = 0; p.choice = null; });
   online().forEach(p => send(p, qMsg(p)));
   renderQuestion();
@@ -372,14 +435,14 @@ function onAnswer(p, m) {
 function maybeEndRound() { if (H.phase === "question" && online().length && online().every(isDone)) { clearTimeout(H.endT); setTimeout(endRound, 600); } }
 function endRound() {
   if (H.phase !== "question") return;
-  clearTimeout(H.endT); H.phase = "reveal";
+  clearTimeout(H.endT); H.phase = "reveal"; Sound.duck(true);
   H.players.forEach(p => { p.score += p.pts; });
   online().forEach(p => send(p, revealMsg(p)));
   renderReveal();
   H.nextT = setTimeout(nextQuestion, REVEAL_MS);
 }
 function finish() {
-  H.phase = "final"; online().forEach(p => send(p, finalMsg(p))); renderFinal();
+  H.phase = "final"; Sound.stop(); online().forEach(p => send(p, finalMsg(p))); renderFinal();
 }
 
 const famName = f => (f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s*\(\d+\)$/, "").replace(/\s*\d+$/, "").trim()) || "Photo";
@@ -394,7 +457,7 @@ function flashHint(txt) {
   clearTimeout(flashHint.t); flashHint.t = setTimeout(() => { h.textContent = old; h.style.color = ""; }, 2600);
 }
 /* ---- TV views ---- */
-function topbar() { return `<div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${esc(H.cat.name)}</span><span class="tools">${fsBtn()}${themeBtn()}</span></div>`; }
+function topbar() { return `<div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${esc(H.cat.name)}</span><span class="tools">${soundBtn()}${fsBtn()}${themeBtn()}</span></div>`; }
 function renderQuestion() {
   const q = H.q, typed = H.settings.mode === "type";
   show(`<main class="tvq">${topbar()}<div class="body">
@@ -568,7 +631,7 @@ function pFinal(m) {
 function goHome() {
   // TV: tell phones, close the room, reset
   if (H.peer) {
-    clearTimeout(H.endT); clearTimeout(H.nextT); cancelAnimationFrame(H.raf);
+    clearTimeout(H.endT); clearTimeout(H.nextT); cancelAnimationFrame(H.raf); Sound.stop();
     online().forEach(p => send(p, { t: "bye" }));
     const peer = H.peer; H.peer = null; setTimeout(() => { try { peer.destroy(); } catch {} }, 400);
     H.players = new Map(); H.phase = "lobby"; H.deck = []; H.qi = -1; H.code = "";

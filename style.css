@@ -231,3 +231,7 @@ body.tv,body.land{font-size:1rem}
   .land .art canvas{flex:none;height:46vh;height:46svh}
   .land .top > span:nth-child(2),.top .fs{display:none}
 }
+
+.theme.snd i{background:var(--ink)}
+.theme.snd.off i{background:transparent}
+.theme.snd.off{opacity:.55}

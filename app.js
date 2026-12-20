@@ -68,10 +68,11 @@ function baseCanvas(it, cat) {
   const S = photo ? 960 : 400, c = document.createElement("canvas"); c.width = c.height = S;
   const x = c.getContext("2d"); x.fillStyle = cat.type === "flag" ? "#E4E3DD" : "#fff"; x.fillRect(0, 0, S, S);
   if (photo) {
-    const iw = it.img.naturalWidth || 1, ih = it.img.naturalHeight || 1, m = Math.min(iw, ih);
-    const cx = iw * (it.fx ?? .5), cy = ih * (it.fy ?? .5);
-    const sx = Math.max(0, Math.min(iw - m, cx - m / 2)), sy = Math.max(0, Math.min(ih - m, cy - m / 2));
-    x.imageSmoothingQuality = "high"; x.drawImage(it.img, sx, sy, m, m, 0, 0, S, S);
+    // whole photo, letterboxed, so the final reveal never cuts anything off
+    const iw = it.img.naturalWidth || 1, ih = it.img.naturalHeight || 1, r = Math.min(S / iw, S / ih), w = iw * r, h = ih * r;
+    x.fillStyle = "#1A1A1A"; x.fillRect(0, 0, S, S);
+    x.imageSmoothingQuality = "high"; x.drawImage(it.img, (S - w) / 2, (S - h) / 2, w, h);
+    it._rect = [(S - w) / 2 / S, (S - h) / 2 / S, (S + w) / 2 / S, (S + h) / 2 / S];
     if (it.zx == null) focusPoint(it, c);
   } else if (cat.type === "emoji") {
     x.font = `${S * .62}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
@@ -92,8 +93,9 @@ function focusPoint(it, c) {
     const d = tx.getImageData(0, 0, N, N).data, L = i => d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
     const e = new Float32Array(N * N);
     for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const i = y * N + x; e[i] = Math.abs(L(i + 1) - L(i - 1)) + Math.abs(L(i + N) - L(i - N)); }
-    let best = -1;
-    for (let y = 5; y < N - 5; y++) for (let x = 5; x < N - 5; x++) {
+    let best = -1; const [ax, ay, bx, by] = it._rect || [0, 0, 1, 1];
+    const x0 = Math.max(4, Math.ceil(ax * N) + 3), x1 = Math.min(N - 4, Math.floor(bx * N) - 3), y0 = Math.max(4, Math.ceil(ay * N) + 3), y1 = Math.min(N - 4, Math.floor(by * N) - 3);
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       let sum = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) sum += e[(y + dy) * N + x + dx];
       const dist = Math.hypot(x + .5 - N / 2, y + .5 - N / 2) / (N / 2); sum *= 1 - .45 * dist;
       if (sum > best) { best = sum; it.zx = (x + .5) / N; it.zy = (y + .5) / N; }

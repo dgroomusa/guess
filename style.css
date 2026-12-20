@@ -1,5 +1,5 @@
 :root{
-  --paper:#F2F1ED; --ink:#0D0D0D; --red:#E3000F; --grey:#8C8C86; --line:#D6D5CF; --white:#fff;
+  --paper:#F2F1ED; --ink:#0D0D0D; --red:#FFCC00; --red-text:#8A6A00; --grey:#8C8C86; --line:#D6D5CF; --white:#fff;
   --font:"Helvetica Neue",Helvetica,"Inter",Arial,sans-serif;
   --mono:"Geist Mono","JetBrains Mono","SF Mono",ui-monospace,Menlo,monospace;
 }
@@ -134,7 +134,7 @@ b,strong{font-weight:700}
 .stage.clues.small .cluebox li{font-size:1.25rem;color:var(--ink)}
 .lobby .cats{grid-template-columns:repeat(4,1fr)}
 
-:root[data-theme="dark"]{--paper:#0E0E0D; --ink:#F2F1ED; --grey:#7D7C77; --line:#2B2B29; --white:#1A1A19; --red:#FF2A2A}
+:root[data-theme="dark"]{--paper:#0E0E0D; --ink:#F2F1ED; --grey:#7D7C77; --line:#2B2B29; --white:#1A1A19; --red:#FFCC00; --red-text:#FFCC00}
 :root[data-theme="dark"] .stage canvas{border-color:#2B2B29}
 body{transition:background .25s,color .25s}
 .theme{cursor:pointer;display:inline-flex;align-items:center;gap:.5em;font:inherit;font-size:.8em;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
@@ -186,3 +186,10 @@ body{transition:background .25s,color .25s}
   .land .copy{grid-row:3}
   .land h1{font-size:clamp(4rem,20vw,7rem)}
 }
+
+/* ---------- yellow accent: bright for shapes and big type, deeper gold for small text on light ---------- */
+.red,.err,.lobby .players li em,.tvq .opts li span,.board .row .pts.plus,.phone .list li em,
+.phone .choice span,.phone .toast,.cluebox li span{color:var(--red-text)}
+.big .red,.big i,h1 i,h2 .red,.mark i{color:var(--red)}
+.phone .choice.sel span{color:var(--paper)}
+.btn.red,.banner{color:#0D0D0D}

@@ -84,7 +84,7 @@ function startArt(cv) {
   const frame = now => {
     if (!cv.isConnected) { ro.disconnect(); return; }
     const x = cv.getContext("2d"), W = cv.width, H = cv.height, css = getComputedStyle(document.documentElement);
-    const red = css.getPropertyValue("--red").trim() || "#E3000F", line = css.getPropertyValue("--line").trim() || "#ddd";
+    const red = css.getPropertyValue("--red").trim() || "#FFCC00", line = css.getPropertyValue("--line").trim() || "#ddd";
     const cell = Math.min(W / COLS, H / ROWS), ox = W - cell * COLS, oy = (H - cell * ROWS) / 2, h = cell / 2;
     x.clearRect(0, 0, W, H);
     // hairline grid, Swiss-style

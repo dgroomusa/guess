@@ -80,7 +80,19 @@ const ANIMALS = [
   W("Bee","Western_honey_bee",["honey bee","honeybee"]), W("Ladybug","Coccinellidae",["ladybird"]), W("Butterfly","Monarch_butterfly",["monarch"]),
   W("Tree Frog","Agalychnis_callidryas",["frog","red eyed tree frog"]), W("Penguin","Emperor_penguin"), W("Panda","Giant_panda",["giant panda"]),
   W("Lion","Lion"), W("Camel","Dromedary",["dromedary"]), W("Hippo","Hippopotamus",["hippopotamus"]), W("Snail","Snail"), W("Axolotl","Axolotl"),
-  W("Pufferfish","Pufferfish",["puffer fish","blowfish"]), W("Duck","Mandarin_duck",["mandarin duck"]), W("Arctic Fox","Arctic_fox",["fox"]), W("Eagle","Bald_eagle",["bald eagle"])
+  W("Pufferfish","Pufferfish",["puffer fish","blowfish"]), W("Arctic Fox","Arctic_fox"), W("Eagle","Bald_eagle",["bald eagle"]),
+  W("Squirrel","Eastern_gray_squirrel",["grey squirrel","gray squirrel"]), W("Deer","White-tailed_deer"), W("Bear","Brown_bear",["brown bear","grizzly"]),
+  W("Wolf","Wolf"), W("Raccoon","Raccoon"), W("Fox","Red_fox",["red fox"]), W("Owl","Great_horned_owl"), W("Beaver","Beaver"),
+  W("Moose","Moose",["elk"]), W("Skunk","Skunk"), W("Bison","Bison",["buffalo"])
+];
+
+const FARM = [
+  W("Cow","Cattle",["cattle"]), W("Pig","Pig",["hog","piglet"]), W("Sheep","Sheep",["lamb"]), W("Goat","Goat"), W("Horse","Horse"),
+  W("Chicken","Chicken",["hen","rooster"]), W("Donkey","Donkey"), W("Dog","Labrador_Retriever",["labrador","lab","puppy"]),
+  W("Dalmatian","Dalmatian_(dog)",["dog"]), W("Cat","Cat",["kitty","kitten"]), W("Rabbit","Domestic_rabbit",["bunny"]),
+  W("Guinea Pig","Guinea_pig"), W("Hamster","Golden_hamster"), W("Goldfish","Goldfish",["fish"]), W("Turkey","Wild_turkey"),
+  W("Llama","Llama"), W("Alpaca","Alpaca"), W("Goose","Greylag_goose"), W("Budgie","Budgerigar",["parakeet","budgerigar"]),
+  W("Pony","Pony"), W("Duck","Mandarin_duck",["mandarin duck"]), W("Mouse","House_mouse"), W("Swan","Swan")
 ];
 
 // Who Am I? Five clues each, hardest first.
@@ -121,6 +133,46 @@ const PEOPLE = [
   P("Babe Ruth",["ruth","george herman ruth"],"I grew up in a school for boys in Baltimore.","I started my career as a star pitcher.","I was sold from the Red Sox to the Yankees.","I was nicknamed 'The Sultan of Swat'.","I'm the most famous home-run hitter of the 1920s.")
 ];
 
+// What Am I? Five clues each, hardest first.
+const THINGS = [
+  P("Clock",["watch"],"I can be found on towers, walls and wrists.","I run, but I have no legs.","I go tick-tock.","I have a face but no eyes.","I have hands but can't clap."),
+  P("Umbrella",["parasol"],"I live folded up most of the time.","I have ribs but no bones.","People forget me on buses and trains.","I open up when the weather turns.","I keep you dry in the rain."),
+  P("Piano",["keyboard"],"I can be grand or upright.","I have strings inside, but you don't pluck them.","I have pedals but I'm not a bike.","I have 88 keys but open no doors.","You play me with black and white keys."),
+  P("Candle",[],"I get shorter the longer I live.","I'm made of wax.","I have a wick.","I'm often found on birthday cakes.","You blow me out when you make a wish."),
+  P("Egg",[],"I have no hinges, lock or key, but treasure is inside.","I must be broken before you can use me.","I can be scrambled, poached or fried.","Hens lay me.","You eat me for breakfast, sunny side up."),
+  P("Map",["atlas"],"I have cities but no houses.","I have rivers but no water.","I often have a compass rose.","I can be folded and unfolded.","You use me to find your way."),
+  P("Key",[],"I have teeth but never bite.","I can hang on a ring with my friends.","I'm small but I can keep people out.","People lose me all the time.","I open locks and doors."),
+  P("Book",["novel"],"I have a spine but no bones.","I have leaves but I'm not a tree.","I have a cover.","Libraries are full of me.","You read me page by page."),
+  P("Mirror",[],"I can show you everything except myself.","I'm made of glass with a shiny back.","Breaking me is said to bring seven years of bad luck.","I hang in bathrooms.","I show your reflection."),
+  P("Shadow",[],"I follow you everywhere but make no sound.","I get longer in the evening.","I disappear in the dark.","I need light to exist.","I'm the dark shape you cast on the ground."),
+  P("Toothbrush",[],"You should replace me every few months.","I have bristles.","I live in the bathroom, often in a cup.","I work best with paste.","You use me twice a day to clean your teeth."),
+  P("Pencil",[],"I'm made of wood, but my heart is graphite.","I get shorter the more you sharpen me.","I often have a pink eraser on my end.","I'm usually yellow.","You write with me and can erase my mistakes."),
+  P("Snowman",["snow man"],"I'm born in winter and die in spring.","I have a nose but can't smell.","I often wear a scarf and a hat.","I'm made of three big balls.","Kids build me in the snow with a carrot nose."),
+  P("Rainbow",[],"You can never reach my end.","Legend says there's gold where I touch the ground.","I need sun and rain at the same time.","I have seven colors.","I'm a colorful arc in the sky after rain."),
+  P("Moon",[],"I'm about 384,000 km away from you.","I pull on the oceans to make tides.","I change shape every night but never really change.","Astronauts have walked on me.","I light up the night sky and can be full or crescent."),
+  P("Bicycle",["bike"],"I was once called a 'velocipede'.","I have a chain but I'm not a prisoner.","I have pedals and a bell.","I have two wheels.","You ride me and steer with handlebars."),
+  P("Balloon",[],"I can be filled with helium or with your breath.","I go pop.","I float away if you let go.","I'm stretchy rubber.","You see lots of me at birthday parties."),
+  P("Smartphone",["phone","cell phone","mobile phone","iphone"],"I'm more powerful than the computers that went to the Moon.","I need charging almost every day.","I have a camera, a clock and a map inside me.","I fit in your pocket.","You call, text and scroll on me."),
+  P("Scissors",[],"I have two legs that only work together.","I have two blades joined in the middle.","You should never run with me.","I beat paper in a famous game.","You use me to cut paper."),
+  P("Ice Cube",["ice"],"I'm a solid but I'm only ever temporary.","I'm solid, yet I float in water.","If you leave me out, I disappear.","I live in the freezer in a tray.","I keep your drink cold."),
+  P("Television",["tv","telly"],"I have a remote but I'm not an island.","I have channels but no water.","Families gather around me.","I have a screen.","You watch shows and movies on me."),
+  P("Refrigerator",["fridge"],"I hum quietly all day and night.","My light goes off when you shut the door. Probably.","Kids' drawings get stuck on me with magnets.","I'm the coldest place in the kitchen except my freezer.","I keep your food cold."),
+  P("Tree",[],"I have rings but no fingers.","I have bark but no bite.","I have a trunk but I'm not an elephant.","Birds build nests in me.","I have leaves and branches and can grow very tall."),
+  P("Bridge",[],"I can be suspended without being in trouble.","Trolls hide under me in fairy tales.","I span across things.","Cars and people cross over me.","I take you over a river."),
+  P("Sponge",[],"I'm full of holes but still hold water.","I can come from the sea or the store.","I get squeezed a lot.","I'm usually yellow with a green scrub side.","You wash dishes with me."),
+  P("Coin",["penny","money"],"I have a head and a tail but no body.","I have two sides.","People toss me to make decisions.","I'm round and made of metal.","I'm money you keep in a piggy bank."),
+  P("Pillow",["cushion"],"I get punched and never fight back.","I'm stuffed with feathers or foam.","I get fluffed.","I go in a case.","You rest your head on me at night."),
+  P("Ladder",[],"Walking under me is said to be bad luck.","I have rungs.","I'm used by painters and firefighters.","I can lean on a wall.","You climb me to reach high places."),
+  P("Kite",[],"I need wind but I'm not a boat.","I have a long tail.","I get stuck in trees a lot.","I'm on a string.","You fly me in the park on a breezy day."),
+  P("Camera",[],"I have a shutter but no window.","I have a lens.","I can flash without lightning.","People say 'cheese' to me.","I take pictures."),
+  P("Volcano",[],"I can sleep for thousands of years.","I'm a mountain with a hot temper.","Mount Vesuvius is one of me.","I have a crater on top.","I erupt with lava."),
+  P("Cloud",[],"I can look like animals if you stare at me.","I'm made of tiny water droplets.","I'm sometimes white and fluffy, sometimes dark.","I float in the sky.","Rain falls from me."),
+  P("Lighthouse",[],"I live alone by the sea.","I'm usually tall and round, sometimes striped.","I have a keeper.","My light turns round and round.","I warn ships away from the rocks."),
+  P("Envelope",[],"I start with E, end with E, and usually contain one letter.","I have a flap.","I wear a stamp.","I go in the mailbox.","You put a letter in me."),
+  P("Shoe",["sneaker","boot"],"I have a tongue but can't talk.","I have a sole but I'm not a fish.","I come in pairs.","I have laces.","You wear me on your foot."),
+  P("Banana",[],"I'm technically a berry.","I grow in hands and bunches.","I'm famously slippery when I'm thrown away.","Monkeys love me.","I'm a long yellow fruit you peel.")
+];
+
 const FLAGS = [
   F("United States","us","usa","america","united states of america"), F("Canada","ca"), F("Mexico","mx"), F("Brazil","br"), F("Argentina","ar"),
   F("United Kingdom","gb","uk","england","great britain","britain"), F("France","fr"), F("Germany","de"), F("Italy","it"), F("Spain","es"),
@@ -151,8 +203,10 @@ const CATS = [
   { id: "play",   name: "Games & Screens",  blurb: "Games, streaming, studios", type: "icon", items: LOGO_SETS.play },
   { id: "shops",  name: "Shops & Brands",   blurb: "Food, sneakers, stores", type: "icon", items: LOGO_SETS.shops },
   { id: "places", name: "Landmarks",        blurb: "Zooms out from a detail", type: "photo", items: LANDMARKS },
-  { id: "animals",name: "Animals",          blurb: "Zooms out from a detail", type: "photo", items: ANIMALS },
+  { id: "farm",   name: "Farm & Pets",      blurb: "Zooms out from a detail", type: "photo", items: FARM },
+  { id: "animals",name: "Wild Animals",     blurb: "Zooms out from a detail", type: "photo", items: ANIMALS },
   { id: "who",    name: "Who Am I?",        blurb: "Famous people, five clues", type: "clues", items: PEOPLE },
+  { id: "what",   name: "What Am I?",       blurb: "Everyday things, five clues", type: "clues", items: THINGS },
   { id: "flags",  name: "Flags",            blurb: "Countries of the world", type: "flag", items: FLAGS },
   { id: "emoji",  name: "Emoji",            blurb: "Animals, food, things", type: "emoji", items: EMOJI },
   { id: "family", name: "Family Photos",    blurb: "Your own pictures", type: "family", items: [] }

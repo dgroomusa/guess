@@ -52,9 +52,9 @@ actions.joinForm = () => {
 };
 
 /* ================= IMAGE RENDERING ================= */
-function loadImage(src, ms = 7000) {
+function loadImage(src, ms = 7000, cors = false) {
   return new Promise(res => {
-    const img = new Image(); let done = false;
+    const img = new Image(); let done = false; if (cors) img.crossOrigin = "anonymous";
     const fin = ok => { if (!done) { done = true; res(ok ? img : null); } };
     img.onload = () => fin(img.naturalWidth > 0 || true);
     img.onerror = () => fin(false);
@@ -72,6 +72,7 @@ function baseCanvas(it, cat) {
     const cx = iw * (it.fx ?? .5), cy = ih * (it.fy ?? .5);
     const sx = Math.max(0, Math.min(iw - m, cx - m / 2)), sy = Math.max(0, Math.min(ih - m, cy - m / 2));
     x.imageSmoothingQuality = "high"; x.drawImage(it.img, sx, sy, m, m, 0, 0, S, S);
+    if (it.zx == null) focusPoint(it, c);
   } else if (cat.type === "emoji") {
     x.font = `${S * .62}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
     x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(it.emoji, S / 2, S / 2 + S * .04);
@@ -82,9 +83,26 @@ function baseCanvas(it, cat) {
   }
   return (it._base = c);
 }
+// Start the zoom on the busiest part of the picture (most edges), nudged toward the middle.
+function focusPoint(it, c) {
+  it.zx = it.zy = .5;
+  try {
+    const N = 24, t = document.createElement("canvas"); t.width = t.height = N;
+    const tx = t.getContext("2d", { willReadFrequently: true }); tx.drawImage(c, 0, 0, N, N);
+    const d = tx.getImageData(0, 0, N, N).data, L = i => d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+    const e = new Float32Array(N * N);
+    for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const i = y * N + x; e[i] = Math.abs(L(i + 1) - L(i - 1)) + Math.abs(L(i + N) - L(i - N)); }
+    let best = -1;
+    for (let y = 5; y < N - 5; y++) for (let x = 5; x < N - 5; x++) {
+      let sum = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) sum += e[(y + dy) * N + x + dx];
+      const dist = Math.hypot(x + .5 - N / 2, y + .5 - N / 2) / (N / 2); sum *= 1 - .45 * dist;
+      if (sum > best) { best = sum; it.zx = (x + .5) / N; it.zy = (y + .5) / N; }
+    }
+  } catch { /* image without CORS: stay centred */ }
+}
 function drawZoom(cv, it, cat, f) {
   const x = cv.getContext("2d"), W = cv.width, b = baseCanvas(it, cat), S = b.width;
-  const z = Math.pow(7, 1 - Math.min(1, f / .85)), w = S / z;
+  const z = Math.pow(6, 1 - Math.min(1, f / .85)), w = S / z;
   const sx = Math.max(0, Math.min(S - w, S * (it.zx ?? .5) - w / 2)), sy = Math.max(0, Math.min(S - w, S * (it.zy ?? .5) - w / 2));
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(b, sx, sy, w, w, 0, 0, W, W);
 }
@@ -246,7 +264,7 @@ async function beginGame() {
   const loaded = await Promise.all(cand.map(async it => {
     if (c.type === "emoji" || c.type === "clues") return it;
     let srcs = c.type === "family" ? [it.src] : c.type === "photo" ? (it.src ? [it.src] : await wikiSrc(it.page)) : [itemSrc(c, it)];
-    for (const u of srcs) { const img = await loadImage(u, 9000); if (img) { it.img = img; it._base = null; return it; } }
+    for (const u of srcs) { const img = (c.type === "photo" && await loadImage(u, 9000, true)) || await loadImage(u, 9000); if (img) { it.img = img; it._base = null; it.zx = it.zy = undefined; return it; } }
     return null;
   }));
   const good = loaded.filter(Boolean).slice(0, H.settings.rounds);

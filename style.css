@@ -193,3 +193,6 @@ body{transition:background .25s,color .25s}
 .big .red,.big i,h1 i,h2 .red,.mark i{color:var(--red)}
 .phone .choice.sel span{color:var(--paper)}
 .btn.red,.banner{color:#0D0D0D}
+
+button.mark{cursor:pointer;padding:0;text-align:left}
+button.mark:hover i{display:inline-block;transform:translateX(.08em)}

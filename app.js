@@ -23,6 +23,7 @@ function show(html) { root.innerHTML = html; }
 
 /* ================= LANDING ================= */
 const joinParam = (new URLSearchParams(location.search).get("join") || "").toUpperCase();
+const urlJoin = () => (new URLSearchParams(location.search).get("join") || "").toUpperCase();
 const actions = {};
 actions.theme = (d, el) => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; LS.set("guess.theme", t); applyTheme(t); document.querySelectorAll(".theme").forEach(b => b.innerHTML = `<i></i>${t === "dark" ? "Light" : "Dark"}`); };
 root.addEventListener("click", e => {
@@ -34,14 +35,14 @@ root.addEventListener("submit", e => { e.preventDefault(); const f = e.target.cl
 function landing() {
   setMode("land");
   show(`<main>
-    <div class="top"><span class="mark">Guess<i>.</i></span><span>A family game</span>${themeBtn()}</div>
+    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>A family game</span>${themeBtn()}</div>
     <div class="copy">
       <div class="intro"><h1 class="big">Name<br>it<i>.</i></h1>
       <p class="lede">Logos, landmarks, animals and riddles, revealed a little at a time. Guess early, score more. One screen, everyone's phone.</p></div>
       <div class="cols">
         <div class="col"><span class="tag">01 · Big screen</span><button class="btn red" data-act="host">Host on this screen <span>→</span></button><p class="tag">Open this page on the TV, then scan the QR code</p></div>
         <form class="col" data-submit="joinForm"><span class="tag">02 · Phone</span>
-          <label class="field"><span class="tag">Room code</span><input class="code" id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(joinParam)}" placeholder="ABCD"></label>
+          <label class="field"><span class="tag">Room code</span><input class="code" id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(urlJoin())}" placeholder="ABCD"></label>
           <label class="field"><span class="tag">Your name</span><input id="jn" maxlength="12" autocomplete="off" value="${esc(LS.get("guess.name") || "")}" placeholder="Name"></label>
           <button class="btn" type="submit">Join game <span>→</span></button><p class="err" id="jerr"></p></form>
       </div>
@@ -49,7 +50,7 @@ function landing() {
     <figure class="art"><canvas id="art"></canvas><figcaption><span class="tag">Fig. 01</span><span class="tag" id="artcap">Square</span></figcaption></figure>
   </main>`);
   startArt($("#art"));
-  if (joinParam) setTimeout(() => $("#jn")?.focus(), 50);
+  if (urlJoin()) setTimeout(() => $("#jn")?.focus(), 50);
 }
 
 /* ---- landing animation: a grid of tiles morphing between shapes ----
@@ -297,7 +298,7 @@ function renderLobby() {
   const qr = qrcode(0, "M"); qr.addData(joinUrl()); qr.make();
   const ps = online(), c = cat(), s = H.settings, v = vip();
   show(`<main class="lobby">
-    <div class="top"><span class="mark">Guess<i>.</i></span><span>Room ${H.code}</span><span>${ps.length} player${ps.length === 1 ? "" : "s"}</span>${themeBtn()}</div>
+    <div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${ps.length} player${ps.length === 1 ? "" : "s"}</span>${themeBtn()}</div>
     <div class="body">
       <div class="left">
         <div><h1 class="big">Join<br>in<i>.</i></h1>
@@ -327,7 +328,7 @@ async function beginGame() {
   if (cat().type === "family" && !H.family.length) return;
   H.phase = "loading"; broadcastAll({ t: "loading" });
   const c = H.cat = cat();
-  show(`<main class="tvq"><div class="top"><span class="mark">Guess<i>.</i></span><span>Room ${H.code}</span><span>${esc(c.name)}</span></div><div class="loading"><span class="tag">Getting pictures ready</span><div class="big">…</div></div></main>`);
+  show(`<main class="tvq"><div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${esc(c.name)}</span></div><div class="loading"><span class="tag">Getting pictures ready</span><div class="big">…</div></div></main>`);
   if (c.type === "family") c.items = H.family;
   let pool = shuffle(c.items);
   const seen = new Set(); pool = pool.filter(i => !seen.has(i.name) && seen.add(i.name));
@@ -392,7 +393,7 @@ root.addEventListener("change", e => {
   broadcastLobby(); renderLobby();
 });
 /* ---- TV views ---- */
-function topbar() { return `<div class="top"><span class="mark">Guess<i>.</i></span><span>Room ${H.code}</span><span>${esc(H.cat.name)}</span>${themeBtn()}</div>`; }
+function topbar() { return `<div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${esc(H.cat.name)}</span>${themeBtn()}</div>`; }
 function renderQuestion() {
   const q = H.q, typed = H.settings.mode === "type";
   show(`<main class="tvq">${topbar()}<div class="body">
@@ -448,7 +449,7 @@ function renderFinal() {
     <div style="display:flex;flex-direction:column;justify-content:space-between;min-height:0">
       <div><span class="tag">${tie ? "Tied at the top" : "Winner"}</span><div class="big win">${esc(w ? w.name : "")}<i class="red">.</i></div>
         <p class="win-sub"><b>${w ? w.score : 0}</b> points over ${H.deck.length} rounds</p></div>
-      <div style="display:flex;gap:.8rem"><button class="btn red" data-act="hagain">Play again <span>→</span></button></div>
+      <div style="display:flex;gap:.8rem"><button class="btn red" data-act="hagain">Play again <span>→</span></button><button class="btn ghost" data-act="home">Back to start <span>←</span></button></div>
     </div>
     <div class="board" style="align-self:start">${rows(b, max)}</div></div></main>`);
 }
@@ -460,7 +461,7 @@ const banner = txt => { let b = document.getElementById("bn"); if (!txt) return 
 
 function startPlayer(code, name) {
   setMode("phone"); P.code = code; P.name = name; P.gotFirst = false; P.closed = false;
-  show(`<main><div class="top"><span class="mark">Guess<i>.</i></span><span>${code}</span></div><div class="grow"><h2>Joining<span class="red">.</span></h2></div></main>`);
+  show(`<main><div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>${code}</span></div><div class="grow"><h2>Joining<span class="red">.</span></h2></div></main>`);
   if (typeof Peer === "undefined") return show(`<main><p class="err">Couldn't load the connection library. Check your signal and reload.</p></main>`);
   const peer = P.peer = new Peer();
   peer.on("open", connect);
@@ -481,10 +482,11 @@ function connect() {
   c.on("error", () => {});
 }
 const psend = m => { try { P.conn && P.conn.open && P.conn.send(m); } catch {} };
-const phoneTop = (right = "") => `<div class="top"><span class="mark">Guess<i>.</i></span><span>${esc(P.name)}</span><span>${right || P.code}</span>${themeBtn()}</div>`;
+const phoneTop = (right = "") => `<div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>${esc(P.name)}</span><span>${right || P.code}</span>${themeBtn()}</div>`;
 
 function onHost(m) {
   P.gotFirst = true; clearInterval(P.tick);
+  if (m.t === "bye") { P.closed = true; banner(""); try { P.peer.destroy(); } catch {} return show(`<main>${phoneTop()}<div class="grow"><span class="tag">Room ${esc(P.code)}</span><h2>Game<br>ended<span class="red">.</span></h2><p class="tag">The big screen went back to the start</p><div style="flex:1"></div><button class="btn red" data-act="home">Back to start <span>←</span></button></div></main>`); }
   if (m.t === "lobby") return pLobby(m);
   if (m.t === "loading") return show(`<main>${phoneTop()}<div class="grow"><h2>Get<br>ready<span class="red">.</span></h2><p class="tag">Loading pictures</p></div></main>`);
   if (m.t === "q") return pQuestion(m);
@@ -555,8 +557,30 @@ function pFinal(m) {
     <span class="tag">Final</span><h2>${m.rank === 1 ? "You<br>won" : "Place<br>" + m.rank}<span class="red">.</span></h2>
     <ul class="list">${m.board.map((p, i) => `<li><span>${pad2(i + 1)}</span>${esc(p.name)}<em style="color:var(--ink)">${p.score}</em></li>`).join("")}</ul>
     ${m.vip ? `<button class="btn red" data-act="pagain">Play again <span>→</span></button>` : `<p class="tag">Waiting for the host</p>`}
+    <button class="btn ghost" data-act="home">Leave game <span>←</span></button>
   </div></main>`);
 }
+
+/* ================= BACK TO START ================= */
+function goHome() {
+  // TV: tell phones, close the room, reset
+  if (H.peer) {
+    clearTimeout(H.endT); clearTimeout(H.nextT); cancelAnimationFrame(H.raf);
+    online().forEach(p => send(p, { t: "bye" }));
+    const peer = H.peer; H.peer = null; setTimeout(() => { try { peer.destroy(); } catch {} }, 400);
+    H.players = new Map(); H.phase = "lobby"; H.deck = []; H.qi = -1; H.code = "";
+  }
+  // phone: leave the room
+  if (P.peer) { P.closed = true; clearInterval(P.tick); try { P.conn && P.conn.close(); } catch {} try { P.peer.destroy(); } catch {} P.peer = null; banner(""); }
+  history.replaceState(null, "", location.pathname);
+  landing();
+}
+actions.home = () => {
+  const inGame = (H.peer && (H.phase !== "lobby" || online().length)) || (P.peer && !P.closed);
+  if (inGame && !confirm(H.peer ? "End this game and go back to the start screen? Everyone will be disconnected." : "Leave this game and go back to the start screen?")) return;
+  goHome();
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape" && H.peer) actions.home(); });
 
 /* ================= BOOT ================= */
 const qs = new URLSearchParams(location.search);

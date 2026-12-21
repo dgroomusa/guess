@@ -215,16 +215,15 @@ const NBA = [
   T("New York","Knicks"), T("Orlando","Magic"), T("Philadelphia","76ers",null,["sixers","seventy sixers"]), T("Phoenix","Suns"),
   T("Sacramento","Kings"), T("Toronto","Raptors"), T("Utah","Jazz"), T("Washington","Wizards")
 ];
-const FOOD = [
-  W("Pizza","Pizza"), W("Sushi","Sushi"), W("Hamburger","Hamburger",["burger","cheeseburger"]), W("Taco","Taco",["tacos"]), W("Pancakes","Pancake",["pancake","flapjacks"]),
-  W("Croissant","Croissant"), W("Ramen","Ramen"), W("Spaghetti","Spaghetti",["pasta","noodles"]), W("Waffle","Waffle",["waffles"]), W("Doughnut","Doughnut",["donut","doughnuts","donuts"]),
-  W("Cupcake","Cupcake",["cupcakes"]), W("Pretzel","Pretzel",["pretzels"]), W("French Fries","French_fries",["fries","chips","french fry"]), W("Hot Dog","Hot_dog",["hotdog","hot dogs"]),
-  W("Burrito","Burrito"), W("Lasagna","Lasagne",["lasagne"]), W("Paella","Paella"), W("Guacamole","Guacamole",["guac"]), W("Pad Thai","Pad_thai"), W("Falafel","Falafel"),
-  W("Baguette","Baguette"), W("Bagel","Bagel"), W("Cheesecake","Cheesecake"), W("Apple Pie","Apple_pie"), W("Macarons","Macaron",["macaron","macaroons"]),
-  W("Fried Chicken","Fried_chicken"), W("Nachos","Nachos"), W("Dumplings","Dumpling",["dumpling"]), W("Pho","Pho"), W("Steak","Steak"), W("Omelette","Omelette",["omelet"]),
-  W("Sandwich","Sandwich"), W("Chocolate Chip Cookie","Chocolate_chip_cookie",["cookie","cookies","chocolate chip cookies"]), W("Pineapple","Pineapple"),
-  W("Watermelon","Watermelon"), W("Avocado","Avocado"), W("Strawberry","Strawberry"), W("Broccoli","Broccoli"), W("Hummus","Hummus"), W("Kebab","Kebab",["kabob","kebabs"]),
-  W("Fish and Chips","Fish_and_chips"), W("Churros","Churro",["churro"]), W("Tiramisu","Tiramisu"), W("Baklava","Baklava"), W("Salad","Salad"), W("Curry","Curry")
+const FRUIT = [
+  W("Apple","Apple",["apples"]), W("Banana","Banana",["bananas"]), W("Orange","Orange_(fruit)",["oranges"]), W("Strawberry","Strawberry",["strawberries"]),
+  W("Watermelon","Watermelon"), W("Pineapple","Pineapple"), W("Grapes","Grape",["grape"]), W("Lemon","Lemon",["lemons"]), W("Mango","Mango",["mangoes"]),
+  W("Pear","Pear",["pears"]), W("Cherries","Cherry",["cherry"]), W("Blueberries","Blueberry",["blueberry"]), W("Raspberries","Raspberry",["raspberry"]),
+  W("Pomegranate","Pomegranate"), W("Plum","Plum",["plums"]), W("Apricot","Apricot",["apricots"]), W("Avocado","Avocado"), W("Lime","Lime_(fruit)",["limes"]),
+  W("Grapefruit","Grapefruit"), W("Blackberries","Blackberry",["blackberry"]), W("Dragon Fruit","Pitaya",["pitaya","dragonfruit"]), W("Lychee","Lychee",["litchi","lichi"]),
+  W("Persimmon","Persimmon"), W("Guava","Guava"), W("Jackfruit","Jackfruit"), W("Durian","Durian"), W("Starfruit","Carambola",["star fruit","carambola"]),
+  W("Mandarin","Mandarin_orange",["mandarin orange","tangerine","clementine"]), W("Pomelo","Pomelo"), W("Rambutan","Rambutan"), W("Gooseberry","Gooseberry",["gooseberries"]),
+  W("Honeydew","Honeydew_(melon)",["honeydew melon","melon"])
 ];
 const CARPICS = [
   W("Ford Mustang","Ford_Mustang",["mustang"]), W("VW Beetle","Volkswagen_Beetle",["beetle","volkswagen beetle","vw bug","bug"]), W("Mini Cooper","Mini_Hatch",["mini","cooper"]),
@@ -253,7 +252,7 @@ const CATS = [
   { id: "nfl",    name: "NFL Logos",        blurb: "Helmets and crests", type: "wikilogo", items: NFL },
   { id: "nba",    name: "NBA Logos",        blurb: "Hardwood crests", type: "wikilogo", items: NBA },
   { id: "carpics",name: "Car Photos",       blurb: "Zooms out from a detail", type: "photo", items: CARPICS },
-  { id: "food",   name: "Food",             blurb: "Zooms out from a bite", type: "photo", items: FOOD },
+  { id: "fruit",  name: "Fruits",           blurb: "Zooms out from a detail", type: "photo", items: FRUIT },
   { id: "places", name: "Landmarks",        blurb: "Zooms out from a detail", type: "photo", items: LANDMARKS },
   { id: "farm",   name: "Farm & Pets",      blurb: "Zooms out from a detail", type: "photo", items: FARM },
   { id: "animals",name: "Wild Animals",     blurb: "Zooms out from a detail", type: "photo", items: ANIMALS },

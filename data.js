@@ -92,7 +92,19 @@ const FARM = [
   W("Dalmatian","Dalmatian_(dog)",["dog"]), W("Cat","Cat",["kitty","kitten"]), W("Rabbit","Domestic_rabbit",["bunny"]),
   W("Guinea Pig","Guinea_pig"), W("Hamster","Golden_hamster"), W("Goldfish","Goldfish",["fish"]), W("Turkey","Wild_turkey"),
   W("Llama","Llama"), W("Alpaca","Alpaca"), W("Goose","Greylag_goose"), W("Budgie","Budgerigar",["parakeet","budgerigar"]),
-  W("Pony","Pony"), W("Duck","Mandarin_duck",["mandarin duck"]), W("Mouse","House_mouse"), W("Swan","Swan")
+  W("Pony","Pony"), W("Duck","Mandarin_duck",["mandarin duck"]), W("Mouse","House_mouse"), W("Swan","Swan"),
+  // dog breeds
+  W("Border Collie","Border_Collie",["collie"]), W("German Shepherd","German_Shepherd",["alsatian"]), W("Golden Retriever","Golden_Retriever",["golden"]),
+  W("Pug","Pug"), W("Beagle","Beagle"), W("Husky","Siberian_Husky",["siberian husky"]), W("Poodle","Poodle"), W("Bulldog","Bulldog",["english bulldog"]),
+  W("Chihuahua","Chihuahua_(dog)"), W("Corgi","Pembroke_Welsh_Corgi",["pembroke welsh corgi","welsh corgi"]), W("Dachshund","Dachshund",["wiener dog","sausage dog","weiner dog"]),
+  W("Rottweiler","Rottweiler"), W("Boxer","Boxer_(dog)",["boxer dog"]), W("Great Dane","Great_Dane"), W("Saint Bernard","Saint_Bernard_(dog)",["st bernard","st. bernard"]),
+  W("Shih Tzu","Shih_Tzu",["shih tsu"]), W("Australian Shepherd","Australian_Shepherd",["aussie"]),
+  // cats and small pets
+  W("Persian Cat","Persian_cat",["persian"]), W("Maine Coon","Maine_Coon"), W("Ragdoll","Ragdoll",["ragdoll cat"]), W("Ferret","Ferret"), W("Chinchilla","Chinchilla"),
+  W("Canary","Domestic_canary",["canary bird"]), W("Gerbil","Gerbil"), W("Tortoise","Tortoise",["giant tortoise"]), W("Bearded Dragon","Bearded_dragon",["beardie"]), W("Axolotl","Axolotl"),
+  // more farm animals
+  W("Highland Cow","Highland_cattle",["highland cattle","scottish cow"]), W("Water Buffalo","Water_buffalo",["buffalo"]), W("Yak","Yak"), W("Camel","Dromedary",["dromedary"]),
+  W("Clydesdale","Clydesdale_horse",["clydesdale horse","draft horse","shire"]), W("Rooster","Rooster",["cockerel"]), W("Guineafowl","Guineafowl",["guinea fowl"]), W("Mule","Mule")
 ];
 
 // Who Am I? Five clues each, hardest first.

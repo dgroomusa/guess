@@ -473,7 +473,10 @@ async function beginGame() {
   show(`<main class="tvq"><div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>Room ${H.code}</span><span>${esc(c.name)}</span></div><div class="loading"><span class="tag">Getting pictures ready</span><div class="big">…</div></div></main>`);
   if (c.type === "family") c.items = H.family;
   let pool = shuffle(c.items);
-  const seen = new Set(); pool = pool.filter(i => !seen.has(i.name) && seen.add(i.name));
+  const dup = new Set(); pool = pool.filter(i => !dup.has(i.name) && dup.add(i.name));
+  // No repeats until a category is used up: items played in earlier games go to the back of the line.
+  const memKey = "guess.seen." + c.id, remembered = new Set(c.type === "family" ? [] : (() => { try { return JSON.parse(LS.get(memKey) || "[]"); } catch { return []; } })());
+  pool = [...pool.filter(i => !remembered.has(i.name)), ...pool.filter(i => remembered.has(i.name))];
   const cand = pool.slice(0, Math.min(pool.length, H.settings.rounds * 2 + 4));
   const loaded = await Promise.all(cand.map(async it => {
     if (c.type === "emoji" || c.type === "clues") return it;
@@ -482,6 +485,10 @@ async function beginGame() {
     return null;
   }));
   const good = loaded.filter(Boolean).slice(0, H.settings.rounds);
+  if (c.type !== "family") { // remember what was played; when we had to reuse old items, a fresh cycle begins
+    const usedOld = good.some(i => remembered.has(i.name)), names = good.map(i => i.name);
+    LS.set(memKey, JSON.stringify(usedOld ? names : [...remembered, ...names]));
+  }
   if (good.length < (c.type === "family" ? 1 : 3)) { show(`<main><p class="err">Couldn't load pictures for this category (${good.length} found). Check the internet connection, then reload.</p></main>`); return; }
   const names = [...new Set(c.items.map(i => i.name))];
   H.deck = good.map(item => ({ item, options: shuffle([item.name, ...shuffle(names.filter(n => n !== item.name)).slice(0, 3)]) }));

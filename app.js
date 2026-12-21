@@ -148,8 +148,8 @@ function baseCanvas(it, cat) {
     x.font = `${S * .62}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
     x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(it.emoji, S / 2, S / 2 + S * .04);
   } else {
-    const iw = cat.type === "flag" ? it.img.naturalWidth || 3 : 1, ih = cat.type === "flag" ? it.img.naturalHeight || 2 : 1;
-    const box = cat.type === "flag" ? S * .86 : S * .62, r = Math.min(box / iw, box / ih), w = iw * r, h = ih * r;
+    const wide = cat.type === "flag" || cat.type === "wikilogo", iw = wide ? it.img.naturalWidth || 3 : 1, ih = wide ? it.img.naturalHeight || 2 : 1;
+    const box = cat.type === "flag" ? S * .86 : cat.type === "wikilogo" ? S * .72 : S * .62, r = Math.min(box / iw, box / ih), w = iw * r, h = ih * r;
     x.imageSmoothingQuality = "high"; x.drawImage(it.img, (S - w) / 2, (S - h) / 2, w, h);
   }
   return (it._base = c);
@@ -476,7 +476,7 @@ async function beginGame() {
   const cand = pool.slice(0, Math.min(pool.length, H.settings.rounds * 2 + 4));
   const loaded = await Promise.all(cand.map(async it => {
     if (c.type === "emoji" || c.type === "clues") return it;
-    let srcs = c.type === "family" ? [it.src] : c.type === "photo" ? (it.src ? [it.src] : await wikiSrc(it.page)) : [itemSrc(c, it)];
+    let srcs = c.type === "family" ? [it.src] : c.type === "photo" || c.type === "wikilogo" ? (it.src ? [it.src] : await wikiSrc(it.page)) : [itemSrc(c, it)];
     for (const u of srcs) { const img = (c.type === "photo" && await loadImage(u, 9000, true)) || await loadImage(u, 9000); if (img) { it.img = img; it._base = null; it.zx = it.zy = undefined; return it; } }
     return null;
   }));

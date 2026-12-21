@@ -196,12 +196,64 @@ const EMOJI = [
   E("Lighthouse","🗼","tower"), E("Guitar","🎸"), E("Camera","📷"), E("Umbrella","☂️"), E("Cactus","🌵"), E("Snowman","⛄")
 ];
 
+
+// Team logos use each team's Wikipedia infobox image (the official logo). Names are the full team name; the nickname alone is accepted too.
+// Left out on purpose: logos that spell the team name across the picture (Hawks, Pistons, Bulls, Pelicans, Thunder, Spurs, Trail Blazers, Jets).
+const T = (city, nick, page, alt = []) => ({ name: `${city} ${nick}`, page: page || `${city} ${nick}`, alt: [nick, ...alt] });
+const NFL = [
+  T("Arizona","Cardinals"), T("Atlanta","Falcons"), T("Baltimore","Ravens"), T("Buffalo","Bills"), T("Carolina","Panthers"), T("Chicago","Bears"),
+  T("Cincinnati","Bengals"), T("Cleveland","Browns"), T("Dallas","Cowboys"), T("Denver","Broncos"), T("Detroit","Lions"), T("Green Bay","Packers"),
+  T("Houston","Texans"), T("Indianapolis","Colts"), T("Jacksonville","Jaguars",null,["jags"]), T("Kansas City","Chiefs"), T("Las Vegas","Raiders"),
+  T("Los Angeles","Chargers"), T("Los Angeles","Rams"), T("Miami","Dolphins"), T("Minnesota","Vikings"), T("New England","Patriots",null,["pats"]),
+  T("New Orleans","Saints"), T("New York","Giants"), T("Philadelphia","Eagles"), T("Pittsburgh","Steelers"), T("San Francisco","49ers",null,["niners","forty niners"]),
+  T("Seattle","Seahawks"), T("Tampa Bay","Buccaneers",null,["bucs"]), T("Tennessee","Titans"), T("Washington","Commanders")
+];
+const NBA = [
+  T("Boston","Celtics"), T("Brooklyn","Nets"), T("Charlotte","Hornets"), T("Cleveland","Cavaliers",null,["cavs"]), T("Dallas","Mavericks",null,["mavs"]),
+  T("Denver","Nuggets"), T("Golden State","Warriors",null,["dubs"]), T("Houston","Rockets"), T("Indiana","Pacers"), T("Los Angeles","Clippers","Los Angeles Clippers"),
+  T("Los Angeles","Lakers"), T("Memphis","Grizzlies"), T("Miami","Heat"), T("Milwaukee","Bucks"), T("Minnesota","Timberwolves",null,["wolves"]),
+  T("New York","Knicks"), T("Orlando","Magic"), T("Philadelphia","76ers",null,["sixers","seventy sixers"]), T("Phoenix","Suns"),
+  T("Sacramento","Kings"), T("Toronto","Raptors"), T("Utah","Jazz"), T("Washington","Wizards")
+];
+const FOOD = [
+  W("Pizza","Pizza"), W("Sushi","Sushi"), W("Hamburger","Hamburger",["burger","cheeseburger"]), W("Taco","Taco",["tacos"]), W("Pancakes","Pancake",["pancake","flapjacks"]),
+  W("Croissant","Croissant"), W("Ramen","Ramen"), W("Spaghetti","Spaghetti",["pasta","noodles"]), W("Waffle","Waffle",["waffles"]), W("Doughnut","Doughnut",["donut","doughnuts","donuts"]),
+  W("Cupcake","Cupcake",["cupcakes"]), W("Pretzel","Pretzel",["pretzels"]), W("French Fries","French_fries",["fries","chips","french fry"]), W("Hot Dog","Hot_dog",["hotdog","hot dogs"]),
+  W("Burrito","Burrito"), W("Lasagna","Lasagne",["lasagne"]), W("Paella","Paella"), W("Guacamole","Guacamole",["guac"]), W("Pad Thai","Pad_thai"), W("Falafel","Falafel"),
+  W("Baguette","Baguette"), W("Bagel","Bagel"), W("Cheesecake","Cheesecake"), W("Apple Pie","Apple_pie"), W("Macarons","Macaron",["macaron","macaroons"]),
+  W("Fried Chicken","Fried_chicken"), W("Nachos","Nachos"), W("Dumplings","Dumpling",["dumpling"]), W("Pho","Pho"), W("Steak","Steak"), W("Omelette","Omelette",["omelet"]),
+  W("Sandwich","Sandwich"), W("Chocolate Chip Cookie","Chocolate_chip_cookie",["cookie","cookies","chocolate chip cookies"]), W("Pineapple","Pineapple"),
+  W("Watermelon","Watermelon"), W("Avocado","Avocado"), W("Strawberry","Strawberry"), W("Broccoli","Broccoli"), W("Hummus","Hummus"), W("Kebab","Kebab",["kabob","kebabs"]),
+  W("Fish and Chips","Fish_and_chips"), W("Churros","Churro",["churro"]), W("Tiramisu","Tiramisu"), W("Baklava","Baklava"), W("Salad","Salad"), W("Curry","Curry")
+];
+const CARPICS = [
+  W("Ford Mustang","Ford_Mustang",["mustang"]), W("VW Beetle","Volkswagen_Beetle",["beetle","volkswagen beetle","vw bug","bug"]), W("Mini Cooper","Mini_Hatch",["mini","cooper"]),
+  W("Tesla Model S","Tesla_Model_S",["model s"]), W("Porsche 911","Porsche_911",["911"]), W("Jeep Wrangler","Jeep_Wrangler",["wrangler"]), W("Ford Model T","Ford_Model_T",["model t"]),
+  W("Chevrolet Corvette","Chevrolet_Corvette",["corvette","chevy corvette"]), W("DeLorean","DeLorean_DMC-12",["delorean dmc-12","dmc-12","dmc12"]),
+  W("Lamborghini Countach","Lamborghini_Countach",["countach"]), W("Toyota Prius","Toyota_Prius",["prius"]), W("Honda Civic","Honda_Civic",["civic"]),
+  W("Mazda MX-5","Mazda_MX-5",["miata","mx5","mazda miata","mx-5"]), W("Land Rover Defender","Land_Rover_Defender",["defender"]), W("Fiat 500","Fiat_500",["fiat"]),
+  W("Ferrari F40","Ferrari_F40",["f40"]), W("Dodge Challenger","Dodge_Challenger",["challenger"]), W("Chevrolet Camaro","Chevrolet_Camaro",["camaro","chevy camaro"]),
+  W("Ford F-150","Ford_F-Series",["f150","f-150","ford pickup"]), W("VW Bus","Volkswagen_Type_2",["volkswagen bus","vw van","microbus","type 2","vw camper"]),
+  W("Citroën 2CV","Citroën_2CV",["2cv","deux chevaux"]), W("Bugatti Veyron","Bugatti_Veyron",["veyron"]), W("McLaren F1","McLaren_F1",["mclaren"]),
+  W("Nissan GT-R","Nissan_GT-R",["gtr","skyline gtr","godzilla"]), W("Toyota Supra","Toyota_Supra",["supra"]), W("Ford Bronco","Ford_Bronco",["bronco"]),
+  W("Tesla Cybertruck","Tesla_Cybertruck",["cybertruck"]), W("Chevrolet Bel Air","Chevrolet_Bel_Air",["bel air","57 chevy","chevy bel air"]),
+  W("Jaguar E-Type","Jaguar_E-Type",["e-type","etype"]), W("Aston Martin DB5","Aston_Martin_DB5",["db5","james bond car"]), W("Mercedes 300 SL","Mercedes-Benz_300_SL",["300sl","gullwing","mercedes gullwing"]),
+  W("BMW M3","BMW_M3",["m3"]), W("Toyota Land Cruiser","Toyota_Land_Cruiser",["land cruiser","landcruiser"]), W("Hummer","Hummer_H1",["hummer h1","h1"]),
+  W("Smart Fortwo","Smart_Fortwo",["smart car","smart"]), W("Dodge Viper","Dodge_Viper",["viper"]), W("Ford GT","Ford_GT",["gt40"]),
+  W("Lamborghini Aventador","Lamborghini_Aventador",["aventador"]), W("Ferrari Testarossa","Ferrari_Testarossa",["testarossa"]), W("Mercedes G-Class","Mercedes-Benz_G-Class",["g-class","g wagon","g wagen","gclass"]),
+  W("Rolls-Royce Phantom","Rolls-Royce_Phantom_VIII",["phantom","rolls royce phantom"]), W("Subaru WRX","Subaru_Impreza_WRX",["wrx","impreza","subaru impreza"]), W("Lotus Elise","Lotus_Elise",["elise"])
+];
+
 const CATS = [
   { id: "logos",  name: "Logos",            blurb: "Every symbol, no names", type: "icon", items: Object.values(LOGO_SETS).flat() },
   { id: "tech",   name: "Tech & Apps",      blurb: "Phones, sites, platforms", type: "icon", items: LOGO_SETS.tech },
-  { id: "cars",   name: "Cars",             blurb: "Badges on the driveway", type: "icon", items: LOGO_SETS.cars },
+  { id: "cars",   name: "Car Logos",        blurb: "Badges on the driveway", type: "icon", items: LOGO_SETS.cars },
   { id: "play",   name: "Games & Screens",  blurb: "Games, streaming, studios", type: "icon", items: LOGO_SETS.play },
   { id: "shops",  name: "Shops & Brands",   blurb: "Food, sneakers, stores", type: "icon", items: LOGO_SETS.shops },
+  { id: "nfl",    name: "NFL Logos",        blurb: "Helmets and crests", type: "wikilogo", items: NFL },
+  { id: "nba",    name: "NBA Logos",        blurb: "Hardwood crests", type: "wikilogo", items: NBA },
+  { id: "carpics",name: "Car Photos",       blurb: "Zooms out from a detail", type: "photo", items: CARPICS },
+  { id: "food",   name: "Food",             blurb: "Zooms out from a bite", type: "photo", items: FOOD },
   { id: "places", name: "Landmarks",        blurb: "Zooms out from a detail", type: "photo", items: LANDMARKS },
   { id: "farm",   name: "Farm & Pets",      blurb: "Zooms out from a detail", type: "photo", items: FARM },
   { id: "animals",name: "Wild Animals",     blurb: "Zooms out from a detail", type: "photo", items: ANIMALS },

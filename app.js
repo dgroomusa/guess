@@ -335,6 +335,7 @@ const soundLabel = () => !Sound.on ? "Sound off" : Sound.blocked ? "Click for so
 window.addEventListener("soundstate", () => document.querySelectorAll(".snd").forEach(b => { b.lastChild.textContent = soundLabel(); b.classList.toggle("wait", Sound.blocked); }));
 const soundBtn = () => `<button class="theme snd ${Sound.on ? "" : "off"}${Sound.blocked ? " wait" : ""}" data-act="sound" type="button"><i></i>${soundLabel()}</button>`;
 actions.sound = () => {
+  if (Sound.blocked) { Sound.unlock(); Sound.play(); return; } // the button is asking for the first click: start the music, don't switch it off
   Sound.toggle();
   document.querySelectorAll(".snd").forEach(b => { b.lastChild.textContent = soundLabel(); b.classList.toggle("off", !Sound.on); });
   if (Sound.on && !phoneSeen && H.phase !== "final") { Sound.play(); Sound.duck(!!H.peer && H.phase === "reveal"); }

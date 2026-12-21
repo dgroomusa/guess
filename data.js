@@ -1,6 +1,7 @@
 // Categories. Logos load live from the Simple Icons CDN, flags from flagcdn.
 // Anything that fails to load is skipped automatically, so lists can be generous.
 const L = (name, slug, ...alt) => ({ name, slug, alt });
+const LW = (name, page, ...alt) => ({ name, page, alt }); // logo taken from the Wikipedia article image instead of Simple Icons
 const F = (name, code, ...alt) => ({ name, code, alt });
 const E = (name, emoji, ...alt) => ({ name, emoji, alt });
 
@@ -25,7 +26,9 @@ const LOGO_SETS = {
     L("Mazda","mazda"), L("Subaru","subaru"), L("Hyundai","hyundai"), L("Bugatti","bugatti"), L("Maserati","maserati"),
     L("Rolls-Royce","rollsroyce","rolls royce"), L("Bentley","bentley"), L("Renault","renault"), L("Mitsubishi","mitsubishi"),
     L("Citroën","citroen","citroen"), L("SEAT","seat"), L("Škoda","skoda","skoda"), L("Opel","opel","vauxhall"),
-    L("Cadillac","cadillac"), L("Infiniti","infiniti"), L("Acura","acura"), L("Suzuki","suzuki"), L("Polestar","polestar")
+    L("Cadillac","cadillac"), L("Infiniti","infiniti"), L("Acura","acura"), L("Suzuki","suzuki"), L("Polestar","polestar"),
+    L("Vauxhall","vauxhall"), L("Koenigsegg","koenigsegg"), L("Scania","scania"), L("Smart","smart","smart car"), L("Tata","tata","tata motors"), L("Dacia","dacia"),
+    LW("Mercedes-Benz","Mercedes-Benz","mercedes","benz","mercedes benz"), LW("Alpine","Alpine_(automobile)","alpine cars")
   ],
   play: [
     L("Roblox","roblox"), L("PlayStation","playstation","ps","sony playstation"), L("Steam","steam","valve"),
@@ -35,7 +38,11 @@ const LOGO_SETS = {
     L("Apple Music","applemusic","itunes"), L("Riot Games","riotgames","riot"), L("League of Legends","leagueoflegends","league","lol"),
     L("Fortnite","fortnite","epic games"), L("Counter-Strike","counterstrike","counter strike","cs","csgo","cs2"),
     L("Unreal Engine","unrealengine","unreal"), L("Battle.net","battledotnet","battlenet","blizzard"), L("Dota 2","dota2","dota"),
-    L("Audible","audible"), L("Rotten Tomatoes","rottentomatoes"), L("Goodreads","goodreads"), L("Letterboxd","letterboxd")
+    L("Audible","audible"), L("Rotten Tomatoes","rottentomatoes"), L("Goodreads","goodreads"), L("Letterboxd","letterboxd"),
+    L("itch.io","itchdotio","itch"), L("Godot","godotengine","godot engine"), L("Kick","kick"), L("Deezer","deezer"), L("Tidal","tidal"), L("Pandora","pandora"),
+    L("Bandcamp","bandcamp"), L("VLC","vlcmediaplayer","vlc media player","vlc player"), L("OBS","obsstudio","obs studio"), L("Steam Deck","steamdeck"),
+    L("Humble Bundle","humblebundle"), L("Dailymotion","dailymotion"), L("Apple Arcade","applearcade"), L("Google Play","googleplay","play store","google play store"),
+    L("App Store","appstore","apple app store"), L("Kodi","kodi")
   ],
   shops: [
     L("McDonald's","mcdonalds","mcdonalds","mickey ds"), L("Starbucks","starbucks"), L("Taco Bell","tacobell"), L("Red Bull","redbull"),
@@ -44,7 +51,9 @@ const LOGO_SETS = {
     L("Shopify","shopify"), L("Airbnb","airbnb"), L("Bitcoin","bitcoin"), L("Ethereum","ethereum"), L("Peloton","peloton"),
     L("Nike","nike"), L("Adidas","adidas"), L("Puma","puma"), L("Under Armour","underarmour","under armour"),
     L("Reebok","reebok"), L("New Balance","newbalance","new balance"), L("Jordan","jordan","air jordan","jumpman"),
-    L("NBA","nba","basketball"), L("MLB","mlb","major league baseball","baseball")
+    L("NBA","nba","basketball"), L("MLB","mlb","major league baseball","baseball"),
+    LW("Olympics","Olympic_symbols","olympic rings","olympic games","olympic","the olympics","rings"), LW("United Nations","United_Nations","un","the un"),
+    LW("BP","BP","british petroleum"), L("Kickstarter","kickstarter")
   ],
   // only in the mixed Logos category
   travel: [

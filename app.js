@@ -60,7 +60,6 @@ function landing() {
       ${joiner ? `<div class="cols">${joinForm}</div><p class="swap"><button class="link" data-act="host" type="button">Host a game on this screen instead →</button></p>`
       : `<div class="cols">
         <div class="col"><span class="tag">01 · Big screen</span><button class="btn red" data-act="host">Host on this screen <span>→</span></button><p class="tag">Open this page on the TV, then scan the QR code</p></div>
-        ${joinForm}
       </div>`}
     </div>
     <figure class="art"><canvas id="art"></canvas><figcaption><span class="tag">Fig. 01 · Golden angle</span><span class="tag" id="artcap">θ 137.508°</span></figcaption></figure>

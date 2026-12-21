@@ -287,8 +287,31 @@ const Sound = (() => {
       if (i % 2 === 0) { tone("square", root, t, 0.15, 0.2, 1400); tone("sine", root / 2, t, 0.15, 0.25, 400); }
       tone("square", ch[[0, 1, 2, 1, 0, 1, 2, 1, 2, 1, 0, 1, 2, 1, 0, 2][i]] * 2, t, 0.11, i % 4 === 0 ? 0.17 : 0.11, 4200);
     } },
+    // Lo-fi: slow, dusty chords, soft kick and snare, a little vinyl crackle
+    lofi: { name: "Lo-fi", S: 60 / 80 / 2, len: 16, play(step, t) {
+      const bar = (step >> 4) % 4, i = step & 15;
+      const ch = [[261.63, 329.63, 392, 493.88], [220, 261.63, 329.63, 392], [174.61, 220, 261.63, 329.63], [196, 246.94, 293.66, 349.23]][bar];
+      if (i === 0) ch.forEach(f => tone("triangle", f, t, 1.6, 0.07, 1400));
+      if (i === 8) ch.forEach(f => tone("sine", f * 2, t, 0.9, 0.03, 2000));
+      if (i === 0 || i === 10) kick(t, 0.4);
+      if (i === 4 || i === 12) noise(t, 0.14, 0.14, "bandpass", 1500);
+      if (i & 1) noise(t, 0.03, 0.025, "highpass", 7000);
+      if (i === 0) tone("sine", ch[0] / 2, t, 1.2, 0.3, 300);
+      if (i === 8) tone("sine", ch[2] / 2, t, 0.8, 0.22, 300);
+      if (i % 5 === 0) noise(t, 0.02, 0.012, "highpass", 5000); // vinyl crackle
+    } },
+    // Jazz: walking bass on every beat, light comping and brushed hi-hat
+    jazz: { name: "Jazz", S: 60 / 118 / 2, len: 16, play(step, t) {
+      const bar = (step >> 4) % 4, i = step & 15;
+      const root = [146.83, 196, 130.81, 220][bar], ch = [[293.66, 349.23, 440, 523.25], [246.94, 349.23, 392, 466.16], [261.63, 329.63, 392, 493.88], [277.18, 329.63, 392, 440]][bar];
+      if (i % 2 === 0) { const w = [1, 1.25, 1.5, 1.68][(i >> 1) & 3]; tone("triangle", root * w, t, 0.3, 0.22, 900); }
+      if (i === 6 || i === 10) ch.forEach(f => tone("sine", f, t, 0.35, 0.05, 2600)); // comping stabs
+      if (i & 1) noise(t, 0.04, 0.035, "highpass", 8000); // brushed hi-hat
+      if (i === 0) kick(t, 0.25);
+      if (i % 4 === 2) tone("sine", 3000, t, 0.06, 0.02, 4000); // ride tick
+    } },
   };
-  const ORDER = ["calm", "disco", "arcade"];
+  const ORDER = ["calm", "disco", "arcade", "lofi", "jazz"];
   let cur = LS.get("guess.track"); if (!TRACKS[cur]) cur = "calm";
   function schedule() {
     ensure(); // keeps trying to start or resume until the browser allows it

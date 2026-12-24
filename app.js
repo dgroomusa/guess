@@ -11,6 +11,9 @@ const randCode = () => Array.from({ length: 4 }, () => ALPHA[Math.random() * ALP
 const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 const lev = (a, b) => { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) { d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)); if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1); } return d[m][n]; };
 const LETTERS = ["A", "B", "C", "D"];
+// Connection settings. Phones and the TV talk directly (WebRTC). More STUN servers help phones on different networks find each other;
+// a TURN relay (optional, paste into config.js as window.GUESS_TURN) makes it work even when a direct path is blocked, e.g. phone on mobile data.
+const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }, ...(window.GUESS_TURN || [])], iceCandidatePoolSize: 4 };
 const STAGES = [4, 6, 8, 11, 15, 21, 30, 44, 70, 0]; // cells across; 0 = full resolution
 const SECS = 20, REVEAL_MS = 7000;
 
@@ -377,7 +380,7 @@ function startHost() {
   if (typeof Peer === "undefined") return show(`<main><p class="err">Could not load the connection library (PeerJS). Check the internet connection and reload.</p></main>`);
   H.code = randCode();
   try { H.peer && H.peer.destroy(); } catch {}
-  const peer = H.peer = new Peer(PREFIX + H.code);
+  const peer = H.peer = new Peer(PREFIX + H.code, { config: ICE });
   peer.on("open", () => { H.phase = "lobby"; renderLobby(); });
   peer.on("error", err => {
     if (err.type === "unavailable-id") return startHost();
@@ -480,6 +483,7 @@ function renderLobby() {
         <div class="qrbox">${qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true })}</div>
         <div class="joinline"><div><small>Room code</small><div class="code">${H.code}</div></div></div>
         <p class="tag" style="line-height:1.5">${esc(location.host + location.pathname.replace(/index\.html$/, ""))}</p>
+        <p class="tag" style="line-height:1.5">Phones: same Wi-Fi as this screen</p>
       </div>
     </div>
     <div class="foot"><span class="hint">${ps.length ? (v ? esc(v.name) + " can start from their phone" : "") : "Waiting for players"} · or press Enter</span>
@@ -641,7 +645,8 @@ function startPlayer(code, name) {
   setMode("phone"); phoneSeen = true; Sound.stop(); P.code = code; P.name = name; P.gotFirst = false; P.closed = false;
   show(`<main><div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>${code}</span></div><div class="grow"><h2>Joining<span class="red">.</span></h2></div></main>`);
   if (typeof Peer === "undefined") return show(`<main><p class="err">Couldn't load the connection library. Check your signal and reload.</p></main>`);
-  const peer = P.peer = new Peer();
+  const peer = P.peer = new Peer({ config: ICE });
+  P.tries = 0; clearTimeout(P.stuckT); P.stuckT = setTimeout(() => { if (!P.gotFirst && !P.closed) stuck(); }, 22000); // nothing heard from the TV: say so instead of hanging
   peer.on("open", connect);
   peer.on("error", err => {
     if (err.type === "peer-unavailable") {
@@ -654,16 +659,24 @@ function startPlayer(code, name) {
 function connect() {
   if (P.closed) return;
   const c = P.conn = P.peer.connect(PREFIX + P.code, { reliable: true });
+  clearTimeout(P.tryT); P.tryT = setTimeout(() => { if (!P.gotFirst && !P.closed && P.conn === c) { try { c.close(); } catch {} if (++P.tries < 3) connect(); } }, 7000); // a stalled attempt often works on the second go
   c.on("open", () => { banner(""); c.send({ t: "hello", pid: P.pid, name: P.name }); });
   c.on("data", onHost);
   c.on("close", () => { if (P.closed) return; banner("Reconnecting…"); setTimeout(connect, 2000); });
   c.on("error", () => {});
 }
+function stuck() {
+  banner("");
+  show(`<main>${phoneTop()}<div class="grow"><span class="tag">Room ${esc(P.code)}</span><h2>Can't reach<br>the TV<span class="red">.</span></h2>
+    <p class="lede" style="font-size:1.05rem;line-height:1.35;font-weight:500">Make sure this phone is on the <b>same Wi-Fi as the TV</b>. Turn off mobile data and any VPN, then try again.</p>
+    <div style="flex:1"></div><button class="btn red" data-act="retry">Try again <span>→</span></button><button class="btn ghost" data-act="home">Back to start <span>←</span></button></div></main>`);
+}
+actions.retry = () => { try { P.conn && P.conn.close(); } catch {} try { P.peer && P.peer.destroy(); } catch {} startPlayer(P.code, P.name); };
 const psend = m => { try { P.conn && P.conn.open && P.conn.send(m); } catch {} };
 const phoneTop = (right = "") => `<div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>${esc(P.name)}</span><span>${right || P.code}</span>${themeBtn()}</div>`;
 
 function onHost(m) {
-  P.gotFirst = true; clearInterval(P.tick);
+  P.gotFirst = true; clearInterval(P.tick); clearTimeout(P.stuckT); clearTimeout(P.tryT);
   if (m.t === "bye") { P.closed = true; banner(""); try { P.peer.destroy(); } catch {} return show(`<main>${phoneTop()}<div class="grow"><span class="tag">Room ${esc(P.code)}</span><h2>Game<br>ended<span class="red">.</span></h2><p class="tag">The big screen went back to the start</p><div style="flex:1"></div><button class="btn red" data-act="home">Back to start <span>←</span></button></div></main>`); }
   if (m.t === "lobby") return pLobby(m);
   if (m.t === "loading") return show(`<main>${phoneTop()}<div class="grow"><h2>Get<br>ready<span class="red">.</span></h2><p class="tag">Loading pictures</p></div></main>`);
@@ -749,7 +762,7 @@ function goHome() {
     H.players = new Map(); H.phase = "lobby"; H.deck = []; H.qi = -1; H.code = "";
   }
   // phone: leave the room
-  if (P.peer) { P.closed = true; clearInterval(P.tick); try { P.conn && P.conn.close(); } catch {} try { P.peer.destroy(); } catch {} P.peer = null; banner(""); }
+  if (P.peer) { P.closed = true; clearInterval(P.tick); clearTimeout(P.stuckT); clearTimeout(P.tryT); try { P.conn && P.conn.close(); } catch {} try { P.peer.destroy(); } catch {} P.peer = null; banner(""); }
   history.replaceState(null, "", location.pathname);
   landing();
 }

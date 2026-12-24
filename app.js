@@ -445,8 +445,9 @@ function onClientMsg(conn, m) {
     if (!pid) return;
     let p = H.players.get(pid);
     if (!p) { if (H.phase !== "lobby" && H.phase !== "final") { /* late joiner: allowed, joins with 0 */ } p = { pid, name, score: 0, pts: 0, got: false, tries: 0, choice: null }; H.players.set(pid, p); }
+    const was = vip();
     p.name = name; p.conn = conn; p.online = true; conn._pid = pid;
-    sendState(p);
+    sendState(p); syncVip(was, p);
     if (H.phase === "lobby") { broadcastLobby(); renderLobby(); }
     else if (H.phase === "question") updateAnswered();
     return;
@@ -462,10 +463,13 @@ function onClientMsg(conn, m) {
 }
 function onClientClose(conn) {
   const p = H.players.get(conn._pid); if (!p || p.conn !== conn) return;
-  p.online = false;
+  const was = vip();
+  p.online = false; syncVip(was);
   if (H.phase === "lobby") { broadcastLobby(); renderLobby(); }
   else if (H.phase === "question") { updateAnswered(); maybeEndRound(); }
 }
+// The first phone still connected is the host. If that changes on a scores screen, refresh the phones so the right one gets the Next / Play again button.
+function syncVip(was, skip) { if (vip() !== was && (H.phase === "reveal" || H.phase === "final")) online().forEach(p => p !== skip && sendState(p)); }
 function setSetting(k, v) {
   const s = H.settings;
   if (k === "cat" && CATS.some(c => c.id === v)) s.cat = v;
@@ -543,7 +547,8 @@ async function beginGame() {
     const usedOld = good.some(i => remembered.has(i.name)), names = good.map(i => i.name);
     LS.set(memKey, JSON.stringify(usedOld ? names : [...remembered, ...names]));
   }
-  if (good.length < (c.type === "family" ? 1 : 3)) { show(`<main><p class="err">Couldn't load pictures for this category (${good.length} found). Check the internet connection, then reload.</p></main>`); return; }
+  if (H.phase !== "loading") return; // the room was closed or reset while pictures were loading
+  if (good.length < (c.type === "family" ? 1 : 3)) { toLobby(); flashHint(`Couldn't load pictures for ${c.name} · check the internet or pick another category`); return; }
   const names = [...new Set(c.items.map(i => i.name))];
   H.deck = good.map(item => ({ item, options: shuffle([item.name, ...shuffle(names.filter(n => n !== item.name)).slice(0, 3)]) }));
   H.players.forEach(p => { p.score = 0; p.pts = 0; });
@@ -551,7 +556,8 @@ async function beginGame() {
 }
 function toLobby() {
   clearTimeout(H.endT); clearTimeout(H.nextT);
-  H.phase = "lobby"; H.players.forEach(p => { p.score = 0; });
+  H.phase = "lobby"; H.deck = []; H.qi = -1;
+  H.players.forEach((p, pid) => { if (!p.online) H.players.delete(pid); else { p.score = 0; p.pts = 0; p.got = false; p.choice = null; } }); // people who left don't carry into the next game
   broadcastLobby(); renderLobby();
 }
 function broadcastAll(m) { online().forEach(p => send(p, m)); }
@@ -740,6 +746,7 @@ function onHost(m) {
   if (m.t === "final") return pFinal(m);
 }
 function pLobby(m) {
+  if (P.lobbyAt > Date.now()) P.lobbyAt = Date.now(); // just came back from Play again
   P.st = m;
   const s = m.settings;
   show(`<main>${phoneTop()}<div class="grow">
@@ -755,9 +762,9 @@ function pLobby(m) {
   </div></main>`);
 }
 actions.pset = d => psend({ t: "settings", k: d.k, v: d.v });
-actions.pstart = () => psend({ t: "start" });
+actions.pstart = () => { if (Date.now() - (P.lobbyAt || 0) > 800) psend({ t: "start" }); };
 actions.pnext = () => psend({ t: "next" });
-actions.pagain = () => psend({ t: "again" });
+actions.pagain = () => { P.lobbyAt = Date.now() + 2000; psend({ t: "again" }); };
 
 function pQuestion(m) {
   P.q = m; const t0 = Date.now() - (m.secs - m.left) * 1000;

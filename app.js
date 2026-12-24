@@ -453,6 +453,7 @@ function onClientMsg(conn, m) {
     return;
   }
   const p = H.players.get(conn._pid); if (!p) return;
+  if (m.t === "leave") return dropPlayer(p); // the phone closed the page or tapped Leave: don't wait for the connection to time out
   if (m.t === "answer") onAnswer(p, m);
   else if (p === vip()) {
     if (m.t === "settings" && H.phase === "lobby") setSetting(m.k, m.v);
@@ -463,6 +464,10 @@ function onClientMsg(conn, m) {
 }
 function onClientClose(conn) {
   const p = H.players.get(conn._pid); if (!p || p.conn !== conn) return;
+  dropPlayer(p);
+}
+function dropPlayer(p) {
+  if (!p.online) return;
   const was = vip();
   p.online = false; syncVip(was);
   if (H.phase === "lobby") { broadcastLobby(); renderLobby(); }
@@ -727,6 +732,13 @@ function stuck() {
     <div style="flex:1"></div><button class="btn red" data-act="retry">Try again <span>→</span></button><button class="btn ghost" data-act="home">Back to start <span>←</span></button></div></main>`);
 }
 actions.retry = () => { stopPlayerMQ(); try { P.conn && P.conn.close(); } catch {} try { P.peer && P.peer.destroy(); } catch {} startPlayer(P.code, P.name); };
+// Tell the TV straight away when this phone leaves, on both routes, so the game doesn't wait on it.
+function sendLeave() {
+  const m = { t: "leave" };
+  try { if (P.mqc && P.mqc.connected) P.mqc.publish(mqTopic(P.code, "up"), JSON.stringify({ pid: P.pid, m }), { qos: 0 }); } catch {}
+  try { if (P.conn && P.conn.open) P.conn.send(m); } catch {}
+}
+window.addEventListener("pagehide", () => { if (P.peer && !P.closed && P.gotFirst) sendLeave(); });
 const psend = m => {
   try {
     if (P.via === "mq" || (!P.via && !(P.conn && P.conn.open))) { if (P.mqc && P.mqc.connected) return P.mqc.publish(mqTopic(P.code, "up"), JSON.stringify({ pid: P.pid, m }), { qos: 1 }); }
@@ -823,7 +835,7 @@ function goHome() {
     H.players = new Map(); H.phase = "lobby"; H.deck = []; H.qi = -1; H.code = "";
   }
   // phone: leave the room
-  if (P.peer) { P.closed = true; clearInterval(P.tick); clearTimeout(P.stuckT); clearTimeout(P.tryT); clearTimeout(P.noRoomT); stopPlayerMQ(); try { P.conn && P.conn.close(); } catch {} try { P.peer.destroy(); } catch {} P.peer = null; banner(""); }
+  if (P.peer) { if (!P.closed) sendLeave(); P.closed = true; clearInterval(P.tick); clearTimeout(P.stuckT); clearTimeout(P.tryT); clearTimeout(P.noRoomT); stopPlayerMQ(); try { P.conn && P.conn.close(); } catch {} try { P.peer.destroy(); } catch {} P.peer = null; banner(""); }
   history.replaceState(null, "", location.pathname);
   landing();
 }

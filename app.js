@@ -377,14 +377,16 @@ const joinUrl = () => `${location.origin}${location.pathname}?join=${H.code}`;
 function startHost() {
   setMode("tv");
   show(`<main><div class="loading"><span class="tag">Opening a room</span><div class="big">…</div></div></main>`);
-  if (typeof Peer === "undefined") return show(`<main><p class="err">Could not load the connection library (PeerJS). Check the internet connection and reload.</p></main>`);
-  H.code = randCode();
+  if (typeof Peer === "undefined" && typeof mqtt === "undefined") return show(`<main><p class="err">Could not load the connection libraries. Check the internet connection and reload.</p></main>`);
+  H.code = randCode(); H.ready = false;
   try { H.peer && H.peer.destroy(); } catch {}
+  if (typeof Peer === "undefined") { H.peer = { destroy() {}, reconnect() {} }; hostMQ(); return; }
   const peer = H.peer = new Peer(PREFIX + H.code, { config: ICE });
-  peer.on("open", () => { H.phase = "lobby"; renderLobby(); });
+  hostMQ();
+  peer.on("open", hostReady);
   peer.on("error", err => {
     if (err.type === "unavailable-id") return startHost();
-    show(`<main><p class="err">Connection problem: ${esc(err.type)}. Reload the page to try again.</p></main>`);
+    clearTimeout(H.errT); H.errT = setTimeout(() => { if (!H.ready && H.peer === peer) show(`<main><p class="err">Connection problem: ${esc(err.type)}. Reload the page to try again.</p></main>`); }, 7000);
   });
   peer.on("disconnected", () => { try { peer.reconnect(); } catch {} });
   peer.on("connection", c => {
@@ -393,6 +395,32 @@ function startHost() {
     c.on("error", () => onClientClose(c));
   });
 }
+/* ---- Second route for messages: public MQTT brokers over secure websockets (works on mobile data, VPNs, guest Wi-Fi).
+   The TV listens on every broker; a phone uses the first one that connects. Direct WebRTC is still tried too, whichever answers first wins. ---- */
+const MQ = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+const mqTopic = (code, kind, pid) => `${PREFIX}${code}/${kind}${pid ? "/" + pid : ""}`;
+const rid = () => Math.random().toString(36).slice(2, 8);
+function stopHostMQ() { (H.mq || []).forEach(c => { try { c.end(true); } catch {} }); H.mq = []; H.mconns = new Map(); }
+function hostMQ() {
+  stopHostMQ(); if (typeof mqtt === "undefined") return;
+  const code = H.code;
+  MQ.forEach((url, bi) => {
+    let c; try { c = mqtt.connect(url, { clientId: "gh" + code + rid(), reconnectPeriod: 3000, connectTimeout: 8000, keepalive: 20 }); } catch { return; }
+    H.mq[bi] = c;
+    c.on("connect", () => { c.subscribe(mqTopic(code, "up"), { qos: 1 }); hostReady(); });
+    c.on("error", () => {});
+    c.on("message", (t, buf) => {
+      let d; try { d = JSON.parse(buf.toString()); } catch { return; }
+      if (!d || !d.pid || H.code !== code) return;
+      let conn = H.mconns.get(d.pid);
+      if (!conn) { conn = { mq: true, pid: d.pid, open: true, via: bi, send: m => { const b = H.mq[conn.via]; if (b && b.connected) b.publish(mqTopic(code, "dn", d.pid), JSON.stringify({ m }), { qos: 1 }); } }; H.mconns.set(d.pid, conn); }
+      if (d.gone) { if (conn.via === bi) { conn.open = false; onClientClose(conn); } return; }
+      conn.via = bi; conn.open = true; // answer on the broker the phone is using
+      if (d.m) onClientMsg(conn, d.m);
+    });
+  });
+}
+function hostReady() { if (H.ready || !H.peer) return; H.ready = true; H.phase = "lobby"; renderLobby(); }
 const send = (p, m) => { try { p.conn && p.conn.open && p.conn.send(m); } catch {} };
 const lobbyMsg = p => ({ t: "lobby", fam: H.family.length, vip: vip() === p, vipName: vip()?.name || "", players: online().map(x => x.name), settings: H.settings, cats: CATS.map(c => ({ id: c.id, name: c.name })) });
 function broadcastLobby() { online().forEach(p => send(p, lobbyMsg(p))); }
@@ -644,13 +672,19 @@ const banner = txt => { let b = document.getElementById("bn"); if (!txt) return 
 function startPlayer(code, name) {
   setMode("phone"); phoneSeen = true; Sound.stop(); P.code = code; P.name = name; P.gotFirst = false; P.closed = false;
   show(`<main><div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>${code}</span></div><div class="grow"><h2>Joining<span class="red">.</span></h2></div></main>`);
-  if (typeof Peer === "undefined") return show(`<main><p class="err">Couldn't load the connection library. Check your signal and reload.</p></main>`);
+  if (typeof Peer === "undefined" && typeof mqtt === "undefined") return show(`<main><p class="err">Couldn't load the connection libraries. Check your signal and reload.</p></main>`);
+  stopPlayerMQ(); P.via = null; clearTimeout(P.noRoomT);
+  playerMQ();
+  if (typeof Peer === "undefined") { P.peer = { destroy() {}, reconnect() {} }; return; }
   const peer = P.peer = new Peer({ config: ICE });
   P.tries = 0; clearTimeout(P.stuckT); P.stuckT = setTimeout(() => { if (!P.gotFirst && !P.closed) stuck(); }, 22000); // nothing heard from the TV: say so instead of hanging
   peer.on("open", connect);
   peer.on("error", err => {
     if (err.type === "peer-unavailable") {
-      if (!P.gotFirst) { banner(""); landing(); setTimeout(() => { const e = $("#jerr"); if (e) e.textContent = "No room with that code. Check the TV."; }, 0); return; }
+      if (!P.gotFirst) { // give the other route a few seconds before deciding the room doesn't exist
+        clearTimeout(P.noRoomT); P.noRoomT = setTimeout(() => { if (P.gotFirst || P.closed) return; stopPlayerMQ(); clearTimeout(P.stuckT); banner(""); landing(); setTimeout(() => { const e = $("#jerr"); if (e) e.textContent = "No room with that code. Check the TV."; }, 0); }, 8000);
+        return;
+      }
       setTimeout(connect, 2000);
     } else if (err.type === "network" || err.type === "server-error" || err.type === "socket-error") setTimeout(() => { try { peer.reconnect(); } catch {} }, 2000);
   });
@@ -661,23 +695,43 @@ function connect() {
   const c = P.conn = P.peer.connect(PREFIX + P.code, { reliable: true });
   clearTimeout(P.tryT); P.tryT = setTimeout(() => { if (!P.gotFirst && !P.closed && P.conn === c) { try { c.close(); } catch {} if (++P.tries < 3) connect(); } }, 7000); // a stalled attempt often works on the second go
   c.on("open", () => { banner(""); c.send({ t: "hello", pid: P.pid, name: P.name }); });
-  c.on("data", onHost);
+  c.on("data", m => { P.via = "rtc"; onHost(m); });
   c.on("close", () => { if (P.closed) return; banner("Reconnecting…"); setTimeout(connect, 2000); });
   c.on("error", () => {});
+}
+function stopPlayerMQ() { clearTimeout(P.mqT); try { P.mqc && P.mqc.end(true); } catch {} P.mqc = null; }
+function playerMQ() {
+  if (typeof mqtt === "undefined") return;
+  const code = P.code, up = mqTopic(code, "up"), dn = mqTopic(code, "dn", P.pid);
+  const attempt = i => {
+    if (P.closed || P.code !== code) return;
+    let c; try { c = mqtt.connect(MQ[i], { clientId: "gp" + rid() + rid(), reconnectPeriod: 3000, connectTimeout: 6000, keepalive: 15, will: { topic: up, payload: JSON.stringify({ pid: P.pid, gone: 1 }), qos: 1 } }); } catch { return; }
+    P.mqc = c;
+    c.on("error", () => {});
+    c.on("connect", () => { c.subscribe(dn, { qos: 1 }, () => c.publish(up, JSON.stringify({ pid: P.pid, m: { t: "hello", pid: P.pid, name: P.name } }), { qos: 1 })); });
+    c.on("message", (t, buf) => { let d; try { d = JSON.parse(buf.toString()); } catch { return; } if (d && d.m) { P.via = "mq"; onHost(d.m); } });
+    P.mqT = setTimeout(() => { if (!c.connected && i + 1 < MQ.length && P.mqc === c) { try { c.end(true); } catch {} attempt(i + 1); } }, 6500); // this broker is unreachable: try the next
+  };
+  attempt(0);
 }
 function stuck() {
   banner("");
   show(`<main>${phoneTop()}<div class="grow"><span class="tag">Room ${esc(P.code)}</span><h2>Can't reach<br>the TV<span class="red">.</span></h2>
-    <p class="lede" style="font-size:1.05rem;line-height:1.35;font-weight:500">Make sure this phone is on the <b>same Wi-Fi as the TV</b>. Turn off mobile data and any VPN, then try again.</p>
+    <p class="lede" style="font-size:1.05rem;line-height:1.35;font-weight:500">Check this phone's connection and the room code, then try again. If it keeps failing, try the <b>same Wi-Fi as the TV</b> and turn off any VPN.</p>
     <div style="flex:1"></div><button class="btn red" data-act="retry">Try again <span>→</span></button><button class="btn ghost" data-act="home">Back to start <span>←</span></button></div></main>`);
 }
-actions.retry = () => { try { P.conn && P.conn.close(); } catch {} try { P.peer && P.peer.destroy(); } catch {} startPlayer(P.code, P.name); };
-const psend = m => { try { P.conn && P.conn.open && P.conn.send(m); } catch {} };
+actions.retry = () => { stopPlayerMQ(); try { P.conn && P.conn.close(); } catch {} try { P.peer && P.peer.destroy(); } catch {} startPlayer(P.code, P.name); };
+const psend = m => {
+  try {
+    if (P.via === "mq" || (!P.via && !(P.conn && P.conn.open))) { if (P.mqc && P.mqc.connected) return P.mqc.publish(mqTopic(P.code, "up"), JSON.stringify({ pid: P.pid, m }), { qos: 1 }); }
+    if (P.conn && P.conn.open) P.conn.send(m);
+  } catch {}
+};
 const phoneTop = (right = "") => `<div class="top"><button class="mark" data-act="home" type="button" title="Back to start">Guess<i>.</i></button><span>${esc(P.name)}</span><span>${right || P.code}</span>${themeBtn()}</div>`;
 
 function onHost(m) {
-  P.gotFirst = true; clearInterval(P.tick); clearTimeout(P.stuckT); clearTimeout(P.tryT);
-  if (m.t === "bye") { P.closed = true; banner(""); try { P.peer.destroy(); } catch {} return show(`<main>${phoneTop()}<div class="grow"><span class="tag">Room ${esc(P.code)}</span><h2>Game<br>ended<span class="red">.</span></h2><p class="tag">The big screen went back to the start</p><div style="flex:1"></div><button class="btn red" data-act="home">Back to start <span>←</span></button></div></main>`); }
+  P.gotFirst = true; clearInterval(P.tick); clearTimeout(P.stuckT); clearTimeout(P.tryT); clearTimeout(P.noRoomT);
+  if (m.t === "bye") { P.closed = true; stopPlayerMQ(); banner(""); try { P.peer.destroy(); } catch {} return show(`<main>${phoneTop()}<div class="grow"><span class="tag">Room ${esc(P.code)}</span><h2>Game<br>ended<span class="red">.</span></h2><p class="tag">The big screen went back to the start</p><div style="flex:1"></div><button class="btn red" data-act="home">Back to start <span>←</span></button></div></main>`); }
   if (m.t === "lobby") return pLobby(m);
   if (m.t === "loading") return show(`<main>${phoneTop()}<div class="grow"><h2>Get<br>ready<span class="red">.</span></h2><p class="tag">Loading pictures</p></div></main>`);
   if (m.t === "q") return pQuestion(m);
@@ -758,11 +812,11 @@ function goHome() {
   if (H.peer) {
     clearTimeout(H.endT); clearTimeout(H.nextT); cancelAnimationFrame(H.raf); Sound.stop();
     online().forEach(p => send(p, { t: "bye" }));
-    const peer = H.peer; H.peer = null; setTimeout(() => { try { peer.destroy(); } catch {} }, 400);
+    const peer = H.peer; H.peer = null; setTimeout(() => { try { peer.destroy(); } catch {} stopHostMQ(); }, 400);
     H.players = new Map(); H.phase = "lobby"; H.deck = []; H.qi = -1; H.code = "";
   }
   // phone: leave the room
-  if (P.peer) { P.closed = true; clearInterval(P.tick); clearTimeout(P.stuckT); clearTimeout(P.tryT); try { P.conn && P.conn.close(); } catch {} try { P.peer.destroy(); } catch {} P.peer = null; banner(""); }
+  if (P.peer) { P.closed = true; clearInterval(P.tick); clearTimeout(P.stuckT); clearTimeout(P.tryT); clearTimeout(P.noRoomT); stopPlayerMQ(); try { P.conn && P.conn.close(); } catch {} try { P.peer.destroy(); } catch {} P.peer = null; banner(""); }
   history.replaceState(null, "", location.pathname);
   landing();
 }
